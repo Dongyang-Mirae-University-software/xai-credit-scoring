@@ -172,7 +172,7 @@ def end_consult():
     for key in ("idn_name", "idn_front", "idn_back"):
         ss[key] = ""
     ss.scr_step = "identify"
-    ss.consult_toast = "상담을 마쳤어요. 다음 고객을 맞이해 주세요."
+    ss.consult_toast = "상담을 마쳤어요.  \n다음 고객을 맞이해 주세요."
 
 
 def load_past(name, rrn, rrn_masked):
@@ -523,7 +523,7 @@ LOGO_MIME = {".svg": "image/svg+xml", ".png": "image/png", ".gif": "image/gif"}
 LOADING_STEPS = (
     ("신용정보 · CB사", (
         ("KCB", "대출 · 카드 · 연체 기록", ("kcb_footer.png",), ""),
-        ("NICE평가정보", "대출 · 카드 · 연체 기록", (), "NICE"),
+        ("NICE평가정보", "대출 · 카드 · 연체 기록", ("nice.png",), ""),
     )),
     ("대안정보 · 마이데이터", (
         ("통신사", "SKT · KT · LG U+ 통신요금 납부 기록", ("skt.png", "kt.png", "lgu.svg"), ""),
@@ -543,12 +543,10 @@ def _logo_img(filename):
 
 
 def _loading_row(state, label, detail, logos, badge):
-    if not logos:
-        artwork = ui.icon("trends", "#FFFFFF", 22)
-        style = " ld-logo-nice"
-    elif len(logos) == 1:
+    if len(logos) == 1:
         artwork = _logo_img(logos[0])
-        style = " ld-logo-namgung" if badge else ""
+        # NICE 로고는 가로로 긴 글자 로고라 칸 안 82 × 15px 에 맞춘다 (#181)
+        style = " ld-logo-namgung" if badge else " ld-logo-nice" if logos[0] == "nice.png" else ""
     else:
         images = "".join(f'<span>{_logo_img(filename)}</span>' for filename in logos)
         artwork = (f'<span class="ld-logo-window" style="--logo-count:{len(logos)}">'

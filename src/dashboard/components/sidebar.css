@@ -39,6 +39,9 @@ section[data-testid="stSidebar"] .st-key-nav-start button {
   width: 100%; min-height: 44px; justify-content: flex-start; border: 0; box-shadow: none;
 }
 section[data-testid="stSidebar"] .st-key-nav-start button:focus:not(:focus-visible) { box-shadow: none; }
+/* 버튼 안쪽 요소도 왼쪽으로 (안 그러면 글자가 가운데로 가서 다른 메뉴와 시작점이 어긋난다, #181) */
+section[data-testid="stSidebar"] .st-key-nav-start button > div { justify-content: flex-start; width: 100%; }
+section[data-testid="stSidebar"] .st-key-nav-start button p { text-align: left; }
 section[data-testid="stSidebar"] .st-key-nav-start button p,
 section[data-testid="stSidebar"] .st-key-nav-start button div {
   color: inherit !important; font-size: 15px; font-weight: 400; line-height: 1.4;
