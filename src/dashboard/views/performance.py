@@ -1,7 +1,7 @@
-"""모델 성능 페이지 (시안 model_validation_redesign_v3.html)
+"""모델 성능 페이지 (#182 모델 검증 2안, 시안 mock/val2.html)
 
-결론 + 성능 목표 4개 → 탭 [판별 성능(ROC · PR · 혼동행렬) | 기존 모델과 비교(추가 과제) | 데이터 변화 감지(추가 과제)].
-데이터: GET /metrics. 보너스는 GET /ab-test (보너스 5), GET /drift (보너스 4). API 가 아직 없으면 그 탭에 안내만 둔다.
+대표 숫자 칸(Test Set AUC-ROC) + ROC · PR 곡선 → 목표 4칸 → 혼동행렬 · 한눈에 → 보너스 과제(A/B 테스트, 데이터 변화 감지).
+데이터: GET /metrics. 보너스 과제는 GET /ab-test (보너스 5), GET /drift (보너스 4). API 가 아직 없으면 그 자리에 안내만 둔다.
 기준 모델(Logistic Regression) 곡선은 /metrics 의 baseline 이 있을 때만 그린다.
 """
 import re
@@ -18,8 +18,8 @@ SUBTITLE = "최종 모델이 부도 고객을 얼마나 잘 가려내는지 확�
 DATASET_LABEL = "테스트셋"
 DEFAULT_TARGETS = {"auc": 0.78, "ks": 0.28, "thin_filer_uplift": 0.03, "psi": 0.1}
 ALGORITHM_LABELS = {"lightgbm": "LightGBM", "xgboost": "XGBoost", "logistic": "Logistic Regression"}
-DATA_LABELS = {"integrated": "통합 데이터", "financial_only": "금융 데이터", "alternative_only": "대안 데이터"}
-ACCENT, BASELINE = "#1F4FD8", "#8A94A6"
+BASE_LABELS = {"LogisticRegression": ("Logistic Regression", "LR")}
+ACCENT, BASELINE = "#3182F6", "#B0B8C1"
 GRADE_KIND = {"안정": "ok", "주의": "mid", "경고": "fail"}
 CIRCLED = "①②③④⑤⑥⑦⑧⑨"
 # 시나리오 키 → 짧은 설명 (없으면 API 의 이름에서 만든다)
@@ -27,167 +27,144 @@ SCENARIO_DESC = {"baseline": "Test 데이터 그대로", "recession": "한도 �
                  "app_login_change": "로그인 횟수 세는 방식이 바뀜"}
 
 
-def _model_label(name):
-    """lightgbm_is_unbalance_integrated_v1.0(.joblib) → 'LightGBM · 통합 데이터 v1.0'. 모르는 이름은 그대로."""
-    stem = (name or "-").removesuffix(".joblib")
-    algo = next((v for k, v in ALGORITHM_LABELS.items() if stem.lower().startswith(k)), None)
-    data = next((v for k, v in DATA_LABELS.items() if k in stem), None)
-    ver = re.search(r"_(v[\d.]+)$", stem)
-    if not (algo and data):
-        return stem
-    return f"{algo} · {data}" + (f" {ver.group(1)}" if ver else "")
-
-
 def _algorithm(name):
     return next((v for k, v in ALGORITHM_LABELS.items() if (name or "").lower().startswith(k)), "최종 모델")
 
 
-# ---------------------------------------------------------------------------
-# 결론 + 핵심 숫자
-# ---------------------------------------------------------------------------
+def _base_names(base):
+    raw = base.get("model") or "LogisticRegression"
+    return BASE_LABELS.get(raw, (raw, raw))
+
+
 def _uplift(m):
     """씬파일러 향상: 판정 기준인 Train+Val 교차검증 값(#110)을 먼저 쓰고, 없으면 Test 1회 값."""
     cv = m.get("thin_filer_uplift_cv")
-    return (cv or m.get("thin_filer_uplift") or {}).get("uplift"), cv is not None
+    return (cv or m.get("thin_filer_uplift") or {}).get("uplift")
 
 
-def _verdict_and_kpis(m):
+def _targets_and_pass(m):
+    """목표값과 달성 여부. 달성 여부는 파이프라인이 값과 함께 계산한 pass 를 먼저 쓴다."""
     t = {**DEFAULT_TARGETS, **(m.get("targets") or {})}
     passes = m.get("pass") or {}
-    auc, ks, psi = m.get("auc"), m.get("ks"), m.get("psi")
-    uplift, from_cv = _uplift(m)
+    auc, ks, psi, uplift = m.get("auc"), m.get("ks"), m.get("psi"), _uplift(m)
     ok = {
         "auc": passes.get("auc", auc is not None and auc >= t["auc"]),
         "ks": passes.get("ks", ks is not None and ks >= t["ks"]),
         "uplift": passes.get("thin_filer_uplift", uplift is not None and uplift >= t["thin_filer_uplift"]),
         "psi": passes.get("psi", psi is not None and psi < t["psi"]),
     }
-    cv, test = m.get("thin_filer_uplift_cv") or {}, m.get("thin_filer_uplift") or {}
-    up_tip = "대안 데이터를 넣었을 때 씬파일러의 AUC가 얼마나 오르는지."
-    if cv:
-        up_tip += f" Train+Validation 5-Fold 교차검증 값({cv.get('auc_without_alt', 0):.3f} → {cv.get('auc_with_alt', 0):.3f})."
-    if test.get("uplift") is not None and cv:
-        up_tip += f" Test 씬파일러는 {test.get('n_thin_filer', 0):,}명뿐이라 {test['uplift']:+.3f}로 흔들려요"
-    psi_text = "-" if psi is None else ("< 0.001" if psi < 0.001 else f"{psi:.3f}")
-    kpis = (
-        V.kpi("AUC-ROC", "부도 고객과 정상 고객을 얼마나 잘 구분하는지. 1이면 완벽, 0.5면 동전 던지기 수준",
-              "-" if auc is None else f"{auc:.3f}", ok["auc"], f"목표 {t['auc']:.2f} 이상", "달성")
-        + V.kpi("KS 통계량", "부도·정상 고객의 점수 분포가 가장 크게 벌어지는 정도. 클수록 잘 구분해요",
-                "-" if ks is None else f"{ks:.3f}", ok["ks"], f"목표 {t['ks']:.2f} 이상", "달성")
-        + V.kpi("씬파일러 AUC 향상", up_tip, "-" if uplift is None else f"{uplift:+.3f}", ok["uplift"],
-                f"목표 +{t['thin_filer_uplift']:.2f} 이상" + (" · 교차검증 기준" if from_cv else ""), "달성")
-        + V.kpi("PSI", "학습 데이터와 테스트 데이터의 점수 분포가 얼마나 달라졌는지. 0.1 미만이면 안정", psi_text, ok["psi"],
-                f"목표 {t['psi']:g} 미만" + (f" · 실제 {psi:.4f}" if psi is not None and psi < 0.001 else ""), "달성")
-    )
-    n_ok = sum(1 for v in ok.values() if v)
-    base = m.get("baseline") or {}
-    if n_ok == len(ok):
-        sub = (f"기존 모델(AUC {base['auc']:.3f})보다 부도 고객을 더 잘 가려내요."
-               if base.get("auc") is not None and auc is not None and auc > base["auc"]
-               else f"{DATASET_LABEL} AUC {auc:.3f}로 목표({t['auc']:.2f})를 넘었어요.")
-        cell = V.verdict_cell(True, f"성능 목표 {len(ok)}개 모두 달성", V.esc(sub))
-    else:
-        names = {"auc": "AUC-ROC", "ks": "KS 통계량", "uplift": "씬파일러 AUC 향상", "psi": "PSI"}
-        missed = [names[k] for k, v in ok.items() if not v]
-        cell = V.verdict_cell(False, f"성능 목표 {len(ok)}개 중 {len(missed)}개가 미달이에요",
-                              V.esc(", ".join(missed) + V.josa(missed[-1], "이", "가") + " 목표에 못 미쳐요."))
-    return f'<div class="verdict">{cell}{kpis}</div>'
+    return t, ok
 
 
 # ---------------------------------------------------------------------------
-# 탭 1: 판별 성능
+# 대표 숫자 칸 + ROC · PR
 # ---------------------------------------------------------------------------
-def _cell(value, rate, label):
-    """기존 화면과 같은 색: 파랑 rgba(31,79,216, 0.12 + 0.56 × 비율), 진하기 0.4 초과면 흰 글씨."""
-    alpha = 0.12 + 0.56 * rate
-    color = "#FFF" if alpha > 0.4 else "#0F1B2D"
-    return (f'<div class="c" style="background:rgba(31,79,216,{alpha:.2f});color:{color}">'
-            f'<b>{value:,}</b><span>{label} {rate * 100:.1f}%</span></div>')
+def _hero_num(m, t, ok):
+    auc, base = m.get("auc"), m.get("baseline") or {}
+    kvs = [("목표", f"{t['auc']:.2f} 이상")]
+    if base.get("auc") is not None:
+        kvs.append((f"기준 모델 ({_base_names(base)[1]})", f"{base['auc']:.3f}"))
+    thr = (m.get("confusion_matrix") or {}).get("threshold")
+    minis = [(k, "-" if m.get(key) is None else f"{m[key]:.3f}")
+             for k, key in (("Precision", "precision"), ("Recall", "recall"), ("F1", "f1"))]
+    minis.append(("승인 기준", "-" if thr is None else f"{thr:.0%}"))
+    return V.hero_num("Test Set AUC-ROC", "-" if auc is None else f"{auc:.3f}",
+                      V.pass_badge(ok["auc"], "달성"), [(k, V.esc(v)) for k, v in kvs], minis)
 
 
-def _confusion(m):
-    cm = m.get("confusion_matrix") or {}
-    tn, fp, fn, tp = (cm.get(k) for k in ("tn", "fp", "fn", "tp"))
-    threshold = cm.get("threshold")
-    sub = "현재 기준" + (f"(부도 확률 {threshold:.0%} 미만 승인)" if threshold is not None else "") + "으로 심사한 결과예요."
-    if None in (tn, fp, fn, tp):
-        return f'<div class="card"><h3>혼동행렬</h3><p class="sub">{sub}</p>{V.empty("혼동행렬 정보가 없어요.")}</div>'
-    normal, default = tn + fp, fn + tp
-    total, approved = normal + default, tn + fn
-    r = lambda a, b: a / b if b else 0  # noqa: E731
-    fp_rate = r(fp, normal)
-    one_in = round(1 / fp_rate) if fp_rate > 0 else None
-    mini = "".join(
-        f'<span>{label} {V.help_icon(desc)}<b>{"-" if v is None else f"{v:.3f}"}</b></span>'
-        for label, v, desc in (("Precision", m.get("precision"), "거절한 고객 중 실제 부도 고객 비율"),
-                               ("Recall", m.get("recall"), "실제 부도 고객 중 거절로 걸러낸 비율"),
-                               ("F1", m.get("f1"), "Precision과 Recall의 조화 평균")))
-    fp_line = (f"<b>정상 고객 {one_in}명 중 1명꼴로 거절돼요</b> ({normal:,}명 중 {fp:,}명)."
-               if one_in and one_in > 1 else f"<b>정상 고객 {normal:,}명 중 {fp:,}명을 거절했어요.</b>")
-    say = (f'<div><b>부도 고객 {default:,}명 중 {tp:,}명을 거절했어요.</b> Recall {r(tp, default) * 100:.1f}%, '
-           f'놓친 부도 고객은 {fn:,}명이에요.</div>'
-           f'<div>{fp_line} 승인 기준을 높이면 줄일 수 있지만 놓치는 부도 고객이 늘어나요.</div>'
-           f'<div><b>전체 승인율은 {r(approved, total) * 100:.1f}%예요.</b> {total:,}명 중 {approved:,}명을 승인했어요.</div>')
-    return (f'<div class="card"><h3>혼동행렬</h3><p class="sub">{sub}</p>'
-            f'<div class="cm"><div></div><div class="h">예측: 승인</div><div class="h">예측: 거절</div>'
-            f'<div class="h">실제<br>정상<br>{normal:,}</div>{_cell(tn, r(tn, normal), "맞게 승인")}{_cell(fp, fp_rate, "잘못 거절")}'
-            f'<div class="h">실제<br>부도<br>{default:,}</div>{_cell(fn, r(fn, default), "놓친 부도")}{_cell(tp, r(tp, default), "맞게 거절")}'
-            f'</div><div class="mini">{mini}</div><div class="say" style="font-size:12px;line-height:1.55">{say}</div></div>')
-
-
-def _tab_curves(m):
+def _curves(m):
     base = m.get("baseline") or {}
     name = _algorithm(m.get("model"))
+    base_full = _base_names(base)[0]
     default_rate = m["n_default"] / m["n"] if m.get("n") and m.get("n_default") is not None else None
     cm = m.get("confusion_matrix") or {}
-    auc = m.get("auc")
-    roc_legend = (f'<span><i style="background:var(--accent)"></i>최종 모델 {auc:.3f}</span>' if auc is not None else "")
-    pr_legend = '<span><i style="background:var(--accent)"></i>최종 모델</span>'
-    if base:
-        roc_legend += (f'<span><i style="background:var(--baseline)"></i>기존 모델'
-                       + (f' {base["auc"]:.3f}' if base.get("auc") is not None else "") + "</span>")
-        pr_legend += '<span><i style="background:var(--baseline)"></i>기존 모델</span>'
-    roc_legend += "<span>○ 현재 승인 기준</span>"
-    if default_rate is not None:
-        pr_legend += f"<span>--- 무작위({default_rate * 100:.1f}%)</span>"
-    pr_sub = (f"부도율 {default_rate * 100:.1f}%인 불균형 데이터라 함께 봐요. 오른쪽 위일수록 좋아요."
-              if default_rate is not None else "불균형 데이터라 함께 봐요. 오른쪽 위일수록 좋아요.")
-    body = (f'<div class="card"><h3>ROC 곡선</h3><p class="sub">왼쪽 위로 붙을수록 잘 구분하는 모델이에요.</p>'
-            f'<div id="roc" class="chart"></div><div class="legend">{roc_legend}</div></div>'
-            f'<div class="card"><h3>Precision-Recall 곡선</h3><p class="sub">{pr_sub}</p>'
-            f'<div id="pr" class="chart"></div><div class="legend">{pr_legend}</div></div>'
-            + _confusion(m))
+    roc_ds = f"파랑 {name}" + (f" · 회색 {base_full}" if base.get("roc_curve") else "")
+    pr_ds = (f"점선 = 부도율 {default_rate * 100:.1f}%" if default_rate is not None else "")
+    pr_ds += ("" if not base.get("pr_curve") else (" · " if pr_ds else "") + f"회색 {base_full}")
+    body = ('<div class="card"><div class="pair">'
+            f'<div><div class="ttl">ROC Curve</div><div class="ds">{V.esc(roc_ds)}</div>'
+            '<div id="roc" class="chart" style="height:300px;margin-top:12px"></div></div>'
+            f'<div><div class="ttl">Precision-Recall Curve</div><div class="ds">{V.esc(pr_ds)}</div>'
+            '<div id="pr" class="chart" style="height:300px;margin-top:12px"></div></div></div></div>')
 
-    charts = {}
     roc, pr = m.get("roc_curve") or {}, m.get("pr_curve") or {}
     series_roc, series_pr = [], []
     if base.get("roc_curve"):
-        series_roc.append({"x": base["roc_curve"]["fpr"], "y": base["roc_curve"]["tpr"], "c": BASELINE, "wd": 1.5,
-                           "name": f'기준 모델 ({base.get("model", "Logistic Regression")})'})
+        series_roc.append({"x": base["roc_curve"]["fpr"], "y": base["roc_curve"]["tpr"], "c": BASELINE, "wd": 2,
+                           "name": f"기준 모델 ({base_full})"})
     if base.get("pr_curve"):
-        series_pr.append({"x": base["pr_curve"]["recall"], "y": base["pr_curve"]["precision"], "c": BASELINE, "wd": 1.5,
-                          "name": f'기준 모델 ({base.get("model", "Logistic Regression")})'})
+        series_pr.append({"x": base["pr_curve"]["recall"], "y": base["pr_curve"]["precision"], "c": BASELINE, "wd": 2,
+                          "name": f"기준 모델 ({base_full})"})
     if roc.get("fpr"):
-        series_roc.append({"x": roc["fpr"], "y": roc["tpr"], "c": ACCENT, "wd": 2.5, "name": f"최종 모델 ({name})"})
+        series_roc.append({"x": roc["fpr"], "y": roc["tpr"], "c": ACCENT, "wd": 3, "name": f"최종 모델 ({name})"})
     if pr.get("recall"):
-        series_pr.append({"x": pr["recall"], "y": pr["precision"], "c": ACCENT, "wd": 2.5, "name": f"최종 모델 ({name})"})
+        series_pr.append({"x": pr["recall"], "y": pr["precision"], "c": ACCENT, "wd": 3, "name": f"최종 모델 ({name})"})
     roc_pt = pr_pt = None
     if cm.get("fp") is not None and (cm["fp"] + cm.get("tn", 0)) and m.get("recall") is not None:
         roc_pt = [cm["fp"] / (cm["fp"] + cm["tn"]), m["recall"]]
     if m.get("recall") is not None and m.get("precision") is not None:
         pr_pt = [m["recall"], m["precision"]]
-    charts["roc"] = {"type": "line", "series": series_roc, "xl": "잘못 거절한 정상 고객 비율 (FPR)",
-                     "yl": "걸러낸 부도 고객 비율 (TPR)", "xs": "FPR", "ys": "TPR", "ref": [[0, 0], [1, 1]],
-                     "pt": roc_pt, "ptLabel": "현재 기준", "ptDy": 14}
-    charts["pr"] = {"type": "line", "series": series_pr, "xl": "걸러낸 부도 고객 비율 (Recall)",
-                    "yl": "거절 중 실제 부도 비율 (Precision)", "xs": "Recall", "ys": "Precision",
-                    "ref": [[0, default_rate], [1, default_rate]] if default_rate is not None else None,
-                    "pt": pr_pt, "ptLabel": "현재 기준", "ptDy": -8}
+    charts = {
+        "roc": {"type": "line", "series": series_roc, "xl": "잘못 거절한 정상 고객 비율 (FPR)",
+                "yl": "걸러낸 부도 고객 비율 (TPR)", "xs": "FPR", "ys": "TPR", "ref": [[0, 0], [1, 1]], "pt": roc_pt},
+        "pr": {"type": "line", "series": series_pr, "xl": "걸러낸 부도 고객 비율 (Recall)",
+               "yl": "거절 중 실제 부도 비율 (Precision)", "xs": "Recall", "ys": "Precision",
+               "ref": [[0, default_rate], [1, default_rate]] if default_rate is not None else None, "pt": pr_pt},
+    }
     return body, charts
 
 
 # ---------------------------------------------------------------------------
-# 탭 2: 기존 CB 모델과 비교 (A/B 테스트 시뮬레이션)
+# 목표 4칸
+# ---------------------------------------------------------------------------
+def _tiles(m, t, ok):
+    psi, ks, auc, uplift = m.get("psi"), m.get("ks"), m.get("auc"), _uplift(m)
+    items = [
+        (f"KS Statistic · 목표 {t['ks']:.2f}", "-" if ks is None else f"{ks:.3f}", ok["ks"]),
+        (f"씬파일러 AUC 향상 · 목표 +{t['thin_filer_uplift']:.2f}", "-" if uplift is None else f"{uplift:+.3f}", ok["uplift"]),
+        (f"PSI · 목표 {t['psi']:g} 미만", "-" if psi is None else ("< 0.001" if psi < 0.001 else f"{psi:.3f}"), ok["psi"]),
+        (f"AUC-ROC · 목표 {t['auc']:.2f}", "-" if auc is None else f"{auc:.3f}", ok["auc"]),
+    ]
+    return '<div class="tiles">' + "".join(
+        f'<div class="tile"><span>{V.esc(k)}</span><b>{V.esc(v)}</b>'
+        f'<small class="{"" if o else "no"}">{"달성" if o else "미달"}</small></div>' for k, v, o in items) + "</div>"
+
+
+# ---------------------------------------------------------------------------
+# 혼동행렬 + 한눈에
+# ---------------------------------------------------------------------------
+def _cell(value, rate, label, correct):
+    """맞힌 칸 파랑 · 틀린 칸 빨강, 진하기 = 그 줄에서의 비율. 진하면 흰 글씨."""
+    bg = f"rgba(49,130,246,{0.12 + rate * 0.75:.2f})" if correct else f"rgba(240,68,82,{0.10 + rate * 0.6:.2f})"
+    fg = "#FFF" if rate > 0.5 else "#191F28"
+    return f'<div class="c" style="background:{bg};color:{fg}"><b>{value:,}</b><span>{label} {rate * 100:.1f}%</span></div>'
+
+
+def _confusion_row(m):
+    cm = m.get("confusion_matrix") or {}
+    tn, fp, fn, tp = (cm.get(k) for k in ("tn", "fp", "fn", "tp"))
+    threshold = cm.get("threshold")
+    ds = f"승인 기준: 부도 확률 {threshold:.0%} 미만" if threshold is not None else ""
+    if None in (tn, fp, fn, tp):
+        return V.card("혼동행렬", V.esc(ds), V.empty("혼동행렬 정보가 없어요."))
+    normal, default = tn + fp, fn + tp
+    total, approved = normal + default, tn + fn
+    r = lambda a, b: a / b if b else 0  # noqa: E731
+    matrix = (f'<div class="cm"><span></span><span>예측: 승인</span><span>예측: 거절</span>'
+              f'<span>실제 정상<br><b class="h">{normal:,}명</b></span>'
+              f'{_cell(tn, r(tn, normal), "맞게 승인", True)}{_cell(fp, r(fp, normal), "잘못 거절", False)}'
+              f'<span>실제 부도<br><b class="h">{default:,}명</b></span>'
+              f'{_cell(fn, r(fn, default), "놓친 부도", False)}{_cell(tp, r(tp, default), "맞게 거절", True)}</div>')
+    lines = "".join(
+        f'<div><span>{label}</span><em>{a:,} / {b:,}명</em><b class="{cls}">{r(a, b) * 100:.1f}%</b></div>'
+        for label, a, b, cls in (("부도 고객 중 거절", tp, default, ""), ("정상 고객 중 거절", fp, normal, "red"),
+                                 ("전체 승인율", approved, total, "")))
+    return (f'<div class="row2">{V.card("혼동행렬", V.esc(ds), matrix)}'
+            f'{V.card("한눈에", "", f"<div class=lines>{lines}</div>")}</div>')
+
+
+# ---------------------------------------------------------------------------
+# 보너스 과제: 기존 CB 모델과 비교 (A/B 테스트 시뮬레이션)
 # ---------------------------------------------------------------------------
 def _chg(diff_pp, better_low, digits, show_zero=False):
     """%p 변화. 좋아지면 초록, 나빠지면 빨강. 반올림해 0 이면 회색(또는 숨김)."""
@@ -240,15 +217,17 @@ def _experiment(data):
     test = single.get("bad_rate_test")
     if not test:
         return ""
+    # 짧은 이름표 + 숫자 (#182 공통 원칙): 고객을 무작위로 반씩 나눠 실제로 실험했다면
     sig = test["p_value"] < 0.05
-    text = (f'고객을 무작위로 반씩 나눠 한 번 실험하면 대손율 차이는 {test["diff"] * 100:+.2f}%p '
-            f'(p = {test["p_value"]:.2f})로 {"우연이 아니에요" if sig else "우연과 구분되지 않아요"}.')
+    items = [("한 번 실험 · 대손율 차이",
+              f'{test["diff"] * 100:+.2f}%p (p = {test["p_value"]:.2f}, {"유의함" if sig else "차이 없음"})')]
     if rep.get("n_rep"):
-        text += f' {rep["n_rep"]:,}번 반복하면 {rep["share_significant_bad_rate"] * 100:.0f}%에서만 유의했어요.'
+        items.append((f'{rep["n_rep"]:,}번 반복 · 유의한 비율', f'{rep["share_significant_bad_rate"] * 100:.0f}%'))
     if size.get("applicants_total"):
-        text += (f' 이 차이를 검정력 {size["power"] * 100:.0f}%로 확인하려면 신청 고객이 '
-                 f'모두 {size["applicants_total"]:,}명(한쪽 {size["applicants_per_arm"]:,}명) 필요해요.')
-    return V.note_box(f"<b>실제 A/B 실험이라면</b> {V.esc(text)}")
+        items.append((f'필요 고객 수 · 검정력 {size["power"] * 100:.0f}%',
+                      f'{size["applicants_total"]:,}명 (한쪽 {size["applicants_per_arm"]:,}명)'))
+    rows = "".join(f'<div class="kv"><span>{V.esc(k)}</span><b>{V.esc(v)}</b></div>' for k, v in items)
+    return V.card("실제 A/B 실험이라면", "고객을 무작위로 반씩 나눠 실험했을 때", rows)
 
 
 def _tab_ab():
@@ -268,7 +247,7 @@ def _tab_ab():
     a, rows, thr = pol.get("a") or {}, pol.get("policies") or {}, pol.get("threshold_a", 0.5)
     cards = "".join(_policy(k, a, rows[k], thr, k == "same_approval_rate")
                     for k in ("same_approval_rate", "same_bad_rate", "same_threshold") if k in rows and a)
-    return (f'<div class="card" style="padding:14px 18px"><div class="row" style="gap:18px;flex-wrap:wrap">'
+    return (f'<div class="card"><div class="row" style="gap:18px;flex-wrap:wrap">'
             f'<h3>기존 신용평가(CB) 모델과 비교 {V.help_icon(tip)}</h3><span class="legend">'
             f'<span><i style="background:var(--baseline)"></i>기존 모델 (금융 정보만)</span>'
             f'<span><i style="background:var(--accent)"></i>대안신용평가 모델</span></span></div>'
@@ -276,7 +255,7 @@ def _tab_ab():
 
 
 # ---------------------------------------------------------------------------
-# 탭 3: 데이터 변화 감지 (PSI · CSI)
+# 보너스 과제: 데이터 변화 감지 (PSI · CSI)
 # ---------------------------------------------------------------------------
 def _scenario_title(key, s, index):
     raw = s.get("name") or s.get("description") or key
@@ -339,13 +318,13 @@ def _drift_cards(data):
                 parts.append(f'{label} {V.esc(c.get("grade") or "")} ({"CSI " if j == 0 else ""}{num})')
             text = " · ".join(parts)
             if len(flagged) == 1 and grade == "안정":
-                text += " · 칸별 검사(CSI)로만 잡혀요"
+                text += " · CSI로만 감지"
             flag = f'<div class="flag r">{text}</div>'
         elif is_base:
             flag = '<div class="flag">바뀐 입력 정보 없음</div>'
         else:
             missed.append(title.split(" ")[0])
-            flag = '<div class="flag r"><b>PSI·CSI 모두 놓침</b> · 고객 유형 비율을 따로 봐야 해요</div>'
+            flag = '<div class="flag r"><b>PSI·CSI 모두 놓침</b> · 고객 유형 비율 확인 필요</div>'
         cards.append(f'<div class="s{"" if is_base else " alert"}"><h4>{V.esc(title)}</h4>'
                      f'<p>{V.esc(_scenario_desc(key, s, base))}</p>{"".join(kv)}{flag}</div>')
     return "".join(cards), missed
@@ -405,25 +384,20 @@ def _tab_drift():
     th = {"stable": 0.1, "caution": 0.25, **(data.get("thresholds") or {})}
     tip = (f"PSI: 모델 점수 분포 변화. CSI: 입력 칸 하나하나의 분포 변화. {th['stable']:g} 미만 안정, "
            f"{th['stable']:g}~{th['caution']:g} 주의, {th['caution']:g} 이상 경고. 기준은 학습(Train) 데이터예요.")
-    cards, missed = _drift_cards(data)
+    cards, _missed = _drift_cards(data)
     n_sc = len(data.get("scenarios") or {})
-    summary = ("<b>정리.</b> PSI는 모델 점수(부도 확률), CSI는 입력 정보 하나하나의 분포 변화예요. "
-               "<b>점수 PSI가 안정이어도 CSI가 경고면 그 정보의 수집 방식이 바뀌었는지 먼저 확인해요.</b>")
-    if missed:
-        summary += f" {'·'.join(missed)}처럼 고객 구성이 바뀌는 건 PSI·CSI 모두 놓쳐서 <b>세그먼트 비율</b>을 함께 봐야 해요."
     legend = (f'<span><i style="background:var(--ok)"></i>{th["stable"]:g} 미만 안정</span>'
               f'<span><i style="background:var(--mid)"></i>{th["stable"]:g}~{th["caution"]:g} 주의</span>'
               f'<span><i style="background:var(--fail)"></i>{th["caution"]:g} 이상 경고</span>')
     sub_full = (f"학습 데이터(Train)와 분포를 비교해요. {th['stable']:g} 미만 안정, {th['stable']:g}~{th['caution']:g} 주의, "
                 f"{th['caution']:g} 이상 경고예요. 기준 확인 외 {max(n_sc - 1, 0)}개는 Test 데이터를 일부러 바꾼 시나리오예요.")
-    return (f'<div class="card" style="padding:14px 18px"><h3>데이터가 바뀌면 알아챌 수 있을까? {V.help_icon(tip)}</h3>'
-            f'<p class="sub">학습 데이터와 비교해 분포 변화를 재요. 1~{max(n_sc - 1, 1)}번은 Test 데이터를 일부러 바꾼 가상 상황이에요.</p>'
+    return (f'<div class="card"><h3>시나리오별 데이터 변화 감지 {V.help_icon(tip)}</h3>'
+            f'<p class="sub">기준 = 학습(Train) 데이터 · {CIRCLED[0]}~{CIRCLED[max(n_sc - 2, 0)]} = Test 데이터를 일부러 바꾼 가상 상황</p>'
             f'<div class="scn" style="grid-template-columns:repeat({max(n_sc, 1)},1fr)">{cards}</div>'
             f'<div class="row" style="margin-top:12px;gap:10px">'
             f'<button class="linkbtn" data-open="mDrift">입력 정보 {len((next(iter((data.get("scenarios") or {}).values()), {}).get("csi") or {}))}개 전체 표 보기 (PSI · CSI)</button>'
             f'<button class="linkbtn" data-open="mBins">가장 많이 바뀐 구간 보기</button>'
             f'<span class="legend" style="margin-left:auto">{legend}</span></div></div>'
-            f'<div class="tinfo">{summary}</div>'
             + V.modal("mDrift", f"시나리오별 PSI · CSI (입력 정보 {len((next(iter((data.get('scenarios') or {}).values()), {}).get('csi') or {}))}개)",
                       V.esc(sub_full), _drift_table(data))
             + V.modal("mBins", "가장 많이 바뀐 구간", "경고·주의가 나온 입력 정보에서 학습 데이터 대비 비율이 가장 크게 바뀐 구간이에요.",
@@ -446,15 +420,16 @@ def _main():
         return
 
     n = metrics.get("n")
-    curves, charts = _tab_curves(metrics)
-    body = (V.head(TITLE, SUBTITLE, [("평가 데이터", f"{DATASET_LABEL} {n:,}명" if n else "-"),
-                                     ("모델", _model_label(metrics.get("model")))])
-            + _verdict_and_kpis(metrics)
-            + V.tabs("perf", [("p1", "판별 성능", False), ("p2", "기존 모델과 비교", True),
-                              ("p3", "데이터 변화 감지", True)], "p1")
-            + V.panel("perf", "p1", "p1", "grid-template-columns:1fr 1fr 1fr", curves)
-            + V.panel("perf", "p2", "p1", "grid-template-rows:auto auto;align-content:start", _tab_ab())
-            + V.panel("perf", "p3", "p1", "grid-template-rows:auto auto;align-content:start", _tab_drift()))
+    model = (metrics.get("model") or "").removesuffix(".joblib")
+    meta = " · ".join(p for p in (f"{DATASET_LABEL} {n:,}명" if n else None, model or None) if p)
+    t, ok = _targets_and_pass(metrics)
+    curves, charts = _curves(metrics)
+    body = (V.head(TITLE, meta)
+            + f'<div class="hero">{_hero_num(metrics, t, ok)}{curves}</div>'
+            + _tiles(metrics, t, ok)
+            + _confusion_row(metrics)
+            + V.bonus("기존 모델과 비교 (A/B 테스트)", _tab_ab())
+            + V.bonus("데이터 변화 감지 (PSI · CSI)", _tab_drift()))
     V.render("mv-perf", body, {"charts": charts})
 
 

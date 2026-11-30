@@ -1,9 +1,9 @@
-"""모델 검증 화면(공정성 · 모델 성능 · 통계 검증) 공통 틀.
+"""모델 검증 화면(공정성 · 모델 성능 · 통계 검증) 공통 틀 (#182 모델 검증 2안).
 
-시안 model_validation_redesign_v3.html 의 구성: 페이지 머리 → 결론 + 핵심 숫자 한 줄 → 페이지 안 탭 → 탭마다 카드,
-긴 표는 「자세히」 팝업. 한 화면(1440×900)에 스크롤 없이 담는다.
+세 화면 모두 '왼쪽 대표 숫자 칸 + 오른쪽 주요 차트' 한 줄 아래에 나머지 차트를 두고, 보너스 과제는 맨 아래에 둔다.
+- 긴 설명 문장 대신 짧은 이름표와 숫자. 판정은 글자(배지)로만 보여 주고 색 띠 · 동그라미 아이콘은 쓰지 않는다.
 - 스타일(validation_ui.css)은 모두 .mv 아래에만 걸려서 고객 심사 · XAI 분석 화면에는 영향이 없다.
-- 탭 · 팝업 · 그래프는 validation_ui.js 가 브라우저에서 그린다. 그래프 값은 화면 코드가 API 응답으로 만든 data 로만 넘긴다.
+- 토글 · 팝업 · 그래프는 validation_ui.js 가 브라우저에서 그린다. 그래프 값은 화면 코드가 API 응답으로 만든 data 로만 넘긴다.
 - 모든 값은 FastAPI 응답에서 온다 (모델 파일을 읽지 않는다, MSA).
 """
 import json
@@ -12,15 +12,9 @@ from pathlib import Path
 
 import streamlit as st
 
-from components import ui
-
 HERE = Path(__file__).parent
 CSS = (HERE / "validation_ui.css").read_text(encoding="utf-8")
 JS = (HERE / "validation_ui.js").read_text(encoding="utf-8")
-
-# st.html 은 HTML 안의 <svg> 를 지우므로 아이콘은 기존 ui.icon(이미지 data URI)으로 넣는다
-CHECK = ui.icon("check", "#FFFFFF", 18, cls="")
-CROSS = ui.icon("x", "#FFFFFF", 18, cls="")
 
 
 def esc(text):
@@ -38,47 +32,77 @@ def render(root_id, body, data=None):
 # ---------------------------------------------------------------------------
 # 조각
 # ---------------------------------------------------------------------------
+def badge(text, kind="g"):
+    """판정 배지 (글자만). kind: ok(초록) · no(빨강) · g(회색)."""
+    return f'<span class="badge {kind}">{esc(text)}</span>'
+
+
+def pass_badge(ok, yes="통과", no="미달"):
+    return badge("-") if ok is None else badge(yes if ok else no, "ok" if ok else "no")
+
+
 def pill(text, kind="gray"):
+    """보너스 과제(드리프트 · Two-way) 표 안의 작은 등급 표시."""
     return f'<span class="pill {kind}">{esc(text)}</span>'
-
-
-def pass_pill(ok, yes="통과", no="미달"):
-    return pill("-", "gray") if ok is None else pill(yes if ok else no, "ok" if ok else "fail")
 
 
 def help_icon(tip):
     return f'<span class="help" data-tip="{esc(tip)}">?</span>'
 
 
-def head(title, subtitle, meta):
-    """페이지 머리: 제목 · 설명 · 오른쪽 메타 [(라벨, 값)]."""
-    cells = "".join(f"<div>{esc(k)}<b>{esc(v)}</b></div>" for k, v in meta if v is not None)
-    return (f'<div class="ph"><div><h2>{esc(title)}</h2><p>{esc(subtitle)}</p></div><span class="sp"></span>'
-            f'<div class="meta">{cells}</div></div>')
+def head(title, meta):
+    """페이지 머리: 제목 + 오른쪽 한 줄 메타 (예: '테스트셋 22,500명 · 2026.11.05 점검')."""
+    return f'<div class="ph"><h1>{esc(title)}</h1><div class="meta">{esc(meta)}</div></div>'
 
 
-def verdict_cell(ok, title, sub):
-    """결론 칸. title · sub 는 이미 escape 된 HTML."""
-    return (f'<div class="v{"" if ok else " fail"}"><div class="ic">{CHECK if ok else CROSS}</div>'
-            f'<div><strong>{title}</strong><span>{sub}</span></div></div>')
+def hero_num(label, value, badge_html, kvs, minis, value_cls=""):
+    """대표 숫자 칸. kvs: [(이름, 값 HTML)], minis: [(이름, 값)] 최대 4개 (2 × 2)."""
+    rows = "".join(f'<div class="kv"><span>{esc(k)}</span><b>{v}</b></div>' for k, v in kvs)
+    tiles = "".join(f'<div><span>{esc(k)}</span><b>{esc(v)}</b></div>' for k, v in minis)
+    return (f'<div class="num"><span class="k">{esc(label)}</span>'
+            f'<div class="v {value_cls}">{esc(value)} {badge_html}</div>{rows}'
+            f'{f"<div class=mini>{tiles}</div>" if tiles else ""}</div>')
 
 
-def kpi(label, tip, value, ok, sub, yes="통과"):
-    """핵심 숫자 칸. sub 는 이미 escape 된 HTML."""
-    return (f'<div class="kpi"><div class="l">{esc(label)} {help_icon(tip) if tip else ""}</div>'
-            f'<div class="n"><b>{esc(value)}</b>{pass_pill(ok, yes)}</div><div class="s">{sub}</div></div>')
+def card(title, desc, body, right="", cls="", style=""):
+    """제목 · 한 줄 설명 · 본문 카드. right 는 제목 줄 오른쪽(범례 · 토글) HTML."""
+    top = (f'<div class="ch"><div><div class="ttl">{esc(title)}</div>'
+           f'{f"<div class=ds>{desc}</div>" if desc else ""}</div>{right}</div>')
+    return f'<div class="card {cls}" style="{style}">{top}{body}</div>'
 
 
-def tabs(group, items, active):
-    """items: [(탭 id, 이름, 추가 과제 여부)]"""
-    inner = "".join(
-        f'<button class="tab{" on" if tid == active else ""}" data-tab="{tid}">{esc(name)}'
-        f'{"<span class=tag>추가 과제</span>" if extra else ""}</button>' for tid, name, extra in items)
-    return f'<div class="tabs" data-group="{group}">{inner}</div>'
+def legend(items):
+    """[(색, 이름)] → 작은 네모 범례."""
+    return '<div class="lgd">' + "".join(
+        f'<span><i style="background:{c}"></i>{esc(t)}</span>' for c, t in items) + "</div>"
 
 
-def panel(group, tid, active, style, body):
-    return f'<div class="panel{" on" if tid == active else ""}" id="{tid}" data-group="{group}" style="{style}">{body}</div>'
+def section(title):
+    """작은 묶음 제목."""
+    return f'<div class="sec">{esc(title)}</div>'
+
+
+def fold(title, body, opened=False):
+    """접기 · 펼치기 묶음. 처음에는 접혀 있고, 제목 줄을 누르면 펼쳐진다 (<details>, 다시 그리기 없음)."""
+    return (f'<details class="bonus"{" open" if opened else ""}>'
+            f'<summary><span class="bt">{esc(title)}</span><span class="bh"></span></summary>'
+            f'<div class="bonus-body">{body}</div></details>')
+
+
+def bonus(title, body, opened=False):
+    """보너스 과제 묶음 (제목 앞에 '보너스 과제 · ')."""
+    return fold(f"보너스 과제 · {title}", body, opened)
+
+
+def tabs(group, items, active, cls="seg"):
+    """토글. items: [(id, 이름)]. 같은 group 의 .panel 을 바꿔 보여 준다."""
+    inner = "".join(f'<button class="tab{" on" if tid == active else ""}" data-tab="{tid}">{esc(name)}</button>'
+                    for tid, name in items)
+    return f'<div class="tabs {cls}" data-group="{group}">{inner}</div>'
+
+
+def panel(group, tid, active, body):
+    return f'<div class="panel{" on" if tid == active else ""}" id="{tid}" data-group="{group}">{body}</div>'
 
 
 def modal(mid, title, sub, body, cls=""):
@@ -103,25 +127,22 @@ def p_text(p):
     return "&lt; 0.001" if p < 0.001 else f"{p:.3f}" if p < 0.01 else f"{p:.2f}"
 
 
+def p_plain(p):
+    """escape 전 글자 (hero_num 의 minis 처럼 나중에 escape 되는 곳)."""
+    return "< 0.001" if p < 0.001 else f"{p:.3f}" if p < 0.01 else f"{p:.2f}"
+
+
 def pct(v, digits=1):
     return f"{v * 100:.{digits}f}%"
 
 
-def josa(word, with_batchim, without):
-    last = (word or "").rstrip()[-1:]
-    if "가" <= last <= "힣":
-        return with_batchim if (ord(last) - 0xAC00) % 28 else without
-    if last.isdigit():
-        return with_batchim if last in "013678" else without
-    return with_batchim if last.upper() in "LMN" else without
-
-
-def eta_level_kr(eta):
-    return "큼" if eta >= 0.14 else "중간" if eta >= 0.06 else "작음"
+def eta_level_en(eta):
+    """η² 해석 (Cohen): 0.14 이상 Large, 0.06 이상 Medium, 그 아래 Small."""
+    return "Large" if eta >= 0.14 else "Medium" if eta >= 0.06 else "Small"
 
 
 def report_missing(name):
-    """결과 파일이 없을 때 탭 안에 넣는 한 줄 (empty_state.REPORTS 와 같은 문구 · 명령)."""
+    """결과 파일이 없을 때 넣는 한 줄 (empty_state.REPORTS 와 같은 문구 · 명령)."""
     from components.empty_state import REPORTS, _model_name
     title, command = REPORTS[name]
     return note_box(f"<b>{esc(title)}</b> 프로젝트 폴더에서 <code>{esc(command.format(model=_model_name()))}</code> "
