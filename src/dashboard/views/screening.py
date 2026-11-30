@@ -10,7 +10,6 @@
 """
 import math
 import re
-from datetime import datetime
 from html import escape
 from pathlib import Path
 
@@ -25,7 +24,8 @@ from components import ui
 from components.api_error import api_error_html
 
 CSS_PATH = Path(__file__).with_suffix(".css")
-REASON_LIMIT = 3  # 결과 화면의 주요 거절 사유 수 (전체 5개는 XAI 분석)
+REASON_LIMIT = 5  # 판단 근거 첫 묶음 (거절 사유 · 승인 요인 Top 5)
+OTHER_LIMIT = 2   # 판단 근거 둘째 묶음 (반대 방향 정보 중 영향이 큰 것)
 
 # 등급 → 위험도 (A·B 저위험 / C 중위험 / D·E 고위험) → 색 (ok / mid / fail)
 GRADE_RISK = {"A": "low", "B": "low", "C": "mid", "D": "high", "E": "high"}
@@ -44,30 +44,18 @@ def _start_view():
 
 
 # ---------------------------------------------------------------------------
-# 결과 화면 (디자인 03 승인 / 04 거절)
+# 결과 화면 (2안): 위 두 칸 (계기판 · 판정 / 부도 확률) + 판단 근거 한 장
 # ---------------------------------------------------------------------------
-def _completed_at(result):
-    try:
-        stamp = datetime.fromisoformat(result["timestamp"]).astimezone()
-    except (KeyError, ValueError):
-        stamp = datetime.now()
-    return stamp.strftime("%Y.%m.%d %H:%M")
-
-
 def _summary_html(profile, result):
-    """제목 아래 한 줄: 이름 · 나이 · 성별, 심사에 쓴 핵심 값, 고객 유형, 심사 시각 (따로 카드를 두지 않아 자리를 아낀다)."""
+    """제목 아래 한 줄: 이름 · 나이 · 성별 · 월 소득 · 부채비율 · 연체 · 고객 유형."""
     counts = [profile[f] for f, _ in CF.DELINQUENCY_FIELDS if profile[f] is not None]  # None = 기록 없음
     late = sum(int(c) for c in counts)
-    who = " · ".join(escape(str(v)) for v in (profile.get("name") or "고객", f'{profile["age"]}세', profile.get("gender")) if v)
-    cells = [
-        ("월 소득", f'{profile["MonthlyIncome"] / 10_000:,.0f}만원'),
-        ("부채비율", f'{profile["DebtRatio"]:.0f}%'),
-        ("연체", f"{late}회" if late else ("기록 없음" if not counts else "없음")),
-    ]
+    parts = [profile.get("name") or "고객", f'{profile["age"]}세', profile.get("gender"),
+             f'월 소득 {profile["MonthlyIncome"] / 10_000:,.0f}만원', f'부채비율 {profile["DebtRatio"]:.0f}%',
+             f"연체 {late}회" if late else ("연체 기록 없음" if not counts else "연체 없음")]
     kind = "씬파일러" if result.get("is_thin_filer") else "일반 고객"
-    return (f'<div class="scr-summary"><b class="scr-who">{who}</b>'
-            + "".join(f'<span>{label} <b>{escape(value)}</b></span>' for label, value in cells)
-            + f'<i class="scr-kind">{kind}</i><em>{_completed_at(result)} 심사 완료</em></div>')
+    return ('<p class="scr-summary">' + " · ".join(escape(str(p)) for p in parts if p)
+            + f' · <b>{kind}</b></p>')
 
 
 def _health():
@@ -82,79 +70,142 @@ def _approval_score(result):
     return result.get("approval_score", _health().get("approval_score"))
 
 
-def _bar_pos(score, scale, low):
-    """점수 → 막대 위치(%). 다섯 칸을 같은 폭으로 그리고 칸 안에서는 점수 비율로 놓는다
-    (확률 보정 전이라 C·D 구간이 20점 안팎으로 좁아서, 점수 길이 그대로면 칸이 안 보인다)."""
-    lowers = [low] + [upper for _, upper in scale[:-1]]
-    for i, ((_, upper), lower) in enumerate(zip(scale, lowers)):
-        if score < upper or i == len(scale) - 1:
-            return (i + min(max((score - lower) / (upper - lower), 0), 1)) / len(scale) * 100
+def _grade_range(grade, scale, low, high):
+    """등급의 점수 구간 (예: E → (300, 462)). grade_scale 이 없거나 등급이 없으면 None."""
+    lower = low
+    for g, upper in scale or ():
+        if g == grade:
+            return lower, min(upper - 1, high)
+        lower = upper
+    return None
 
 
-def _score_bar(score, grade, approval_score):
-    """E~A 다섯 칸(구간은 API /health 의 grade_scale)과 점수 위치, 승인 기준 점선을 그린다.
-    칸 아래에 등급과 점수 구간(예: A 527~850)을 적는다. 구간을 못 받으면 막대 없이 문구만."""
+# 계기판 (SVG 400 × 240): 가운데 (200, 206), 반지름 160, 띠 두께 34.
+# st.html 은 <svg> 를 지우므로(HTML 만 허용) data URI <img> 로 넣는다 → 색은 페이지 토큰 대신 같은 값을 직접 쓴다
+GAUGE_C, GAUGE_R, GAUGE_W = (200, 206), 160, 34
+GRADE_COLORS = {"E": "#F04452", "D": "#FF8E8E", "C": "#FFC342", "B": "#7DD3A8", "A": "#03A94D"}
+TONE_COLORS = {"ok": "#038740", "mid": "#A36500", "fail": "#D22030"}
+INK, INK_2, INK_3 = "#191F28", "#4E5968", "#8B95A1"
+GAUGE_FONT = "Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif"
+
+
+def _gauge_point(score, low, high, radius):
+    """점수 → 반원 위 좌표 (왼쪽 끝 = low, 오른쪽 끝 = high, 점수에 비례)."""
+    t = min(max((score - low) / (high - low), 0), 1)
+    angle = math.pi * (1 - t)
+    return GAUGE_C[0] + radius * math.cos(angle), GAUGE_C[1] - radius * math.sin(angle)
+
+
+def _arc(a, b, low, high, color):
+    r = GAUGE_R
+    (x1, y1), (x2, y2) = _gauge_point(a, low, high, r), _gauge_point(b, low, high, r)
+    return f'<path d="M{x1:.1f} {y1:.1f} A{r} {r} 0 0 1 {x2:.1f} {y2:.1f}" stroke="{color}"/>'
+
+
+def _text(x, y, label, size=15, weight=700, color=INK_3):
+    return (f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="middle" font-size="{size}" font-weight="{weight}" '
+            f'fill="{color}">{escape(label)}</text>')
+
+
+def _gauge(score, grade, approval_score):
+    """반원 계기판: 등급 구간 색(구간은 API /health 의 grade_scale), 승인 기준 점선, 바늘 = 신용 점수.
+    구간 이름은 양 끝 등급과 가운데 묶음(예: E · D~B · A)만 적는다 (가운데 구간이 20점 안팎으로 좁다)."""
     health = _health()
-    scale, (low, high) = health.get("grade_scale"), health.get("score_range") or (300, 850)
-    note = f'<p class="scr-bar-note">점수는 PDO 스코어카드 방식({low}~{high}점)이에요. 20점 오를 때마다 부도 위험(odds)이 절반이 돼요.'
-    if not scale:
-        return note + "</p>"
-    widths = " ".join("1fr" for _ in scale)
-    tone = RISK_TONE[GRADE_RISK.get(grade, "high")]
-    segs = "".join(f'<i class="seg-{g}"></i>' for g, _ in scale)
-    lowers = [low] + [upper for _, upper in scale[:-1]]
-    ranges = [f"{lower}~{min(upper - 1, high)}" for (_, upper), lower in zip(scale, lowers)]
-    labels = "".join(f'<div class="{tone} on"><b>{g}</b><small>{r}</small></div>' if g == grade
-                     else f"<div><b>{g}</b><small>{r}</small></div>" for (g, _), r in zip(scale, ranges))
-    line = ""
+    scale, (low, high) = health.get("grade_scale") or [], health.get("score_range") or (300, 850)
+    r, (cx, cy) = GAUGE_R, GAUGE_C
+    bounds, lower = [], low
+    for g, upper in scale:
+        bounds.append((g, lower, min(upper, high)))
+        lower = min(upper, high)
+    arcs = "".join(_arc(a, b, low, high, GRADE_COLORS.get(g, "#D1D6DB")) for g, a, b in bounds) \
+        or _arc(low, high, low, high, "#E5E8EB")  # 구간을 못 받으면 회색 띠 하나
+    parts = [f'<g fill="none" stroke-width="{GAUGE_W}">{arcs}</g>']
+
+    if len(bounds) >= 3:
+        tone = TONE_COLORS[RISK_TONE[GRADE_RISK.get(grade, "high")]]
+        groups = [(bounds[0][0], bounds[0][1], bounds[0][2], [bounds[0][0]]),
+                  (f"{bounds[1][0]}~{bounds[-2][0]}", bounds[1][1], bounds[-2][2], [b[0] for b in bounds[1:-1]]),
+                  (bounds[-1][0], bounds[-1][1], bounds[-1][2], [bounds[-1][0]])]
+        for label, a, b, members in groups:
+            x, y = _gauge_point((a + b) / 2, low, high, r + GAUGE_W / 2 + 18)
+            parts.append(_text(x, y + 5, label, color=tone if grade in members else INK_3))
+
     if approval_score is not None:
-        line = f'<u style="left:{_bar_pos(approval_score, scale, low):.1f}%"></u>'
-        note += f" 점선은 승인 기준 {approval_score}점이에요."
-    return (f'<div class="scr-bar" style="grid-template-columns:{widths}">{segs}'
-            f'{line}<em style="left:{_bar_pos(score, scale, low):.1f}%"></em></div>'
-            f'<div class="scr-bar-labels" style="grid-template-columns:{widths}">{labels}</div>{note}</p>')
+        x1, y1 = _gauge_point(approval_score, low, high, r - GAUGE_W / 2 - 4)
+        x2, y2 = _gauge_point(approval_score, low, high, r + GAUGE_W / 2 + 4)
+        tx, ty = _gauge_point(approval_score, low, high, r - GAUGE_W / 2 - 32)
+        parts.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{INK}" '
+                     f'stroke-width="2.5" stroke-dasharray="3 3"/>')
+        parts.append(_text(tx, ty + 5, f"승인 {approval_score}", 14, 500, INK_2))
+
+    nx, ny = _gauge_point(score, low, high, r - GAUGE_W / 2 - 34)
+    parts.append(f'<line x1="{cx}" y1="{cy}" x2="{nx:.1f}" y2="{ny:.1f}" stroke="{INK}" stroke-width="6" '
+                 f'stroke-linecap="round"/><circle cx="{cx}" cy="{cy}" r="11" fill="{INK}"/>')
+    parts.append(_text(cx - r, cy + 30, str(low), 14, 400))
+    parts.append(_text(cx + r, cy + 30, str(high), 14, 400))
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240" viewBox="0 0 400 240" '
+           f'font-family="{GAUGE_FONT}">{"".join(parts)}</svg>')
+    return (f'<img class="scr-gauge" src="{ui.data_uri(svg)}" width="400" height="240" '
+            f'alt="신용 점수 {score}점 ({low}~{high}점)">')
 
 
-def _decision_html(result):
+def _decision_html(result, explain):
+    """위 두 칸: 왼쪽 계기판 + 판정 · 신용 점수 · 승인 기준과의 차이 · 리스크 등급, 오른쪽 부도 확률 + 점 100개."""
     approved = result["approval_status"] == "APPROVED"
+    tone = "ok" if approved else "fail"
     grade, score, prob = result["risk_grade"], result["credit_score"], result["default_probability"]
+    health = _health()
+    low, high = health.get("score_range") or (300, 850)
+    cut = _approval_score(result)
+
+    gap = ""
+    if cut is not None:
+        diff = score - cut
+        gap = (f'<p>승인 기준 {cut}점보다 <b class="{tone}">{abs(diff)}점 {"높아요" if diff > 0 else "낮아요"}</b></p>'
+               if diff else f"<p>승인 기준 {cut}점과 같아요</p>")
     risk = GRADE_RISK.get(grade, "high")
-    message = ("신용 점수와 부도 확률 모두 승인 기준을 충족했어요." if approved
-               else "부도 확률이 승인 기준을 넘어 대출이 어려워요. 아래 사유를 고객에게 안내해 주세요.")
-    mark = ui.icon("check" if approved else "x", "#FFFFFF", 30)
+    span = _grade_range(grade, health.get("grade_scale"), low, high)
+    grade_line = (f'<p>리스크 등급 <b class="{RISK_TONE[risk]}">{escape(grade)} ({RISK_LABELS[risk]})</b>'
+                  + (f" · {span[0]}~{span[1]}점" if span else "") + "</p>")
+
+    avg = ""
+    base = explain.get("base_value")
+    if base is not None:
+        avg = f"평균 고객 {100 / (1 + math.exp(-base)):.0f}%"
+    threshold = result.get("approval_threshold")
+    if threshold is not None:
+        avg += (" · " if avg else "") + f"승인 기준 {threshold * 100:.0f}% 미만"
+    count = round(prob * 100)
+    dots = "".join(f'<i class="{"on" if i < count else ""}"></i>' for i in range(100))
     return f"""
-    <section class="scr-decision {'ok' if approved else 'fail'}">
-      <div class="scr-banner">
-        <div class="scr-banner-main">
-          <span class="scr-mark">{mark}</span>
-          <div><strong>{'승인' if approved else '거절'} <small>{'APPROVED' if approved else 'REJECTED'}</small></strong>
-            <p>{message}</p></div>
+    <div class="scr-top">
+      <section class="scr-card scr-judge">
+        {_gauge(score, grade, cut)}
+        <div class="scr-judge-text">
+          <strong class="scr-verdict {tone}"><span class="scr-label">판정</span>{'승인' if approved else '거절'}<small>{'APPROVED' if approved else 'REJECTED'}</small></strong>
+          <span class="scr-label">신용 점수</span>
+          <strong class="scr-big {tone}">{score}<small>/ {high}</small></strong>
+          {gap}{grade_line}
         </div>
-        <span class="scr-grade {RISK_TONE[risk]}"><b>{escape(grade)}등급</b><small>{RISK_LABELS[risk]}</small></span>
-      </div>
-      <div class="scr-figures">
-        <div class="scr-score">
-          <div class="scr-score-top"><span>신용 점수</span><strong>{score}<small> / {_health().get("score_range", [300, 850])[1]}</small></strong></div>
-          <div class="scr-bar-wrap">{_score_bar(score, grade, _approval_score(result))}</div>
-        </div>
-        <div class="scr-prob">
-          <span>부도 확률</span>
-          <strong class="{'' if approved else 'fail'}">{prob * 100:.1f}<small>%</small></strong>
-          <p>100명 중 약 {round(prob * 100)}명이 2년 내 연체할 수준</p>
-        </div>
-      </div>
-    </section>"""
+      </section>
+      <section class="scr-card scr-prob">
+        <span class="scr-label">부도 확률</span>
+        <div class="scr-prob-head"><strong class="scr-big {'' if approved else 'fail'}">{prob * 100:.1f}%</strong>
+          <span>{avg}</span></div>
+        <div class="scr-dots" role="img" aria-label="100명 중 {count}명">{dots}</div>
+        <p>비슷한 고객 100명 중 약 {count}명이 2년 안에 연체할 수준이에요</p>
+      </section>
+    </div>"""
 
 
 def _reason_text(reason):
-    """거절 사유 문장 (대안정보는 XAI 분석 · 3/3 과 같은 원천 기록 모양으로)."""
+    """거절 사유 문장 (대안정보는 XAI 분석 · 3/3 과 같은 원천 기록 모양으로). 안내문 복사에 쓴다."""
     return F.reason_sentence(reason["feature"], reason.get("current_value"), reason.get("reference_value"),
                              CONTRIBUTION_SUFFIX.sub("", reason.get("explanation") or ""))
 
 
 # /predict 요청은 % 로 보내고 /explain 의 current_value 는 0~1 로 오는 칸
 PERCENT_FIELDS = {"DebtRatio", "telecom_payment_rate", "utility_payment_rate"}
-FACTOR_LIMIT = 3  # 결과 화면의 주요 승인 요인 수
 
 
 def _risk_shap(explain, reason):
@@ -166,122 +217,128 @@ def _risk_shap(explain, reason):
     return value
 
 
-def _approval_factors(explain, profile):
-    """주요 승인 요인 3개: /explain 의 top_factors. 서버가 아직 주지 않으면 shap_values 에서
-    부도 위험을 가장 많이 낮춘(음수) 변수 3개를 고르고, 현재 값은 입력값에서 가져온다 (기준 값은 없음)."""
-    factors = explain.get("top_factors")
-    if factors:
-        return factors[:FACTOR_LIMIT]
-    lowest = sorted((v, f) for f, v in (explain.get("shap_values") or {}).items() if v < 0)[:FACTOR_LIMIT]
-    rows = []
-    for _, feature in lowest:
-        current = profile.get(feature)
-        if current is not None and feature in PERCENT_FIELDS:
-            current = current / 100
-        rows.append({"feature": feature, "current_value": current, "reference_value": None,
-                     "explanation": f"{F.name(feature)} 값이 부도 위험을 낮췄어요."})
-    return rows
+def _row_from_shap(explain, profile, feature):
+    """shap_values 의 변수 한 줄: 값은 /explain 이 준 것(거절 사유 · 승인 요인)이 있으면 그것, 없으면 입력값."""
+    for known in (explain.get("rejection_reasons") or []) + (explain.get("top_factors") or []):
+        if known.get("feature") == feature:
+            return known
+    current = profile.get(feature)
+    if current is not None and feature in PERCENT_FIELDS:
+        current = current / 100
+    return {"feature": feature, "current_value": current, "reference_value": None}
 
 
-def _shap_cell(value):
-    if value is None:
-        return '<strong class="num">-</strong>'
-    return f'<strong class="num {"up" if value >= 0 else "down"}">{"+" if value >= 0 else "-"}{abs(value):.2f}</strong>'
+def _shap_side(explain, profile, up, limit):
+    """shap_values 에서 위험을 높인(up) / 낮춘 변수 중 영향이 큰 것 limit 개."""
+    items = [(f, v) for f, v in (explain.get("shap_values") or {}).items() if (v > 0 if up else v < 0)]
+    items.sort(key=lambda x: -abs(x[1]))
+    return [_row_from_shap(explain, profile, f) for f, _ in items[:limit]]
 
 
-def _factor_table(label, explain, rows):
-    body = "".join(
-        f'<div class="scr-rr-row"><span class="scr-rr-rank">{r.get("rank", i)}</span>'
-        f'<div class="scr-rr-main"><strong>{escape(F.name(r["feature"]))}</strong>'
-        f'<span class="scr-rr-text">{escape(_reason_text(r))}</span></div>'
-        f'<b class="num">{F.fmt_value(r["feature"], r.get("current_value"))}</b>'
-        f'<span class="num scr-rr-ref">{F.fmt_value(r["feature"], r.get("reference_value"))}</span>'
-        f'{_shap_cell(_risk_shap(explain, r))}</div>'
-        for i, r in enumerate(rows, 1))
-    st.html(f"""
-    <div class="scr-rr" role="table" aria-label="{label}">
-      <div class="scr-rr-row scr-rr-headrow"><span>순위</span><span>항목 · 설명</span>
-        <span class="num">현재</span><span class="num">기준</span><span class="num">SHAP</span></div>
-      {body or f'<div class="scr-rr-empty">{label}가 없어요</div>'}
-    </div>
-    <p class="scr-rr-note">SHAP 기여도는 부도 위험 기준이에요. 양수는 위험을 높이고, 음수는 낮췄다는 뜻이에요.</p>""")
-
-
-def _factors_section(result, profile, approved):
-    """승인: 주요 승인 요인 3개 (top_factors). 거절: 주요 거절 사유 3개 (rejection_reasons) + 안내문 복사."""
-    try:
-        explain = CF.get_explain(result["customer_id"])
-    except Exception as e:
-        st.html(api_error_html("POST /explain", e, "banner"))
-        return
+def _why_groups(explain, profile, approved):
+    """판단 근거 두 묶음 [(kind, 제목, 덧말, 줄)]. 거절: 위험을 높인 정보(거절 사유 Top 5) → 낮춘 정보 2개.
+    승인: 순서를 바꿔 낮춘 정보(Top 5) → 높인 정보 2개."""
     if approved:
-        with st.container(key="scr-reasons-head", horizontal=True, vertical_alignment="bottom"):
-            st.html(ui.section_head("주요 승인 요인", "부도 위험을 가장 많이 낮춘 정보예요. "
-                                                    "모든 심사 결과에는 SHAP 기반 설명을 함께 제공해요."))
-        _factor_table("주요 승인 요인", explain, _approval_factors(explain, profile))
-        return
-    reasons = (explain.get("rejection_reasons") or [])[:REASON_LIMIT]
-    with st.container(key="scr-reasons-head", horizontal=True, vertical_alignment="bottom"):
-        st.html(ui.section_head("주요 거절 사유",
-                                "자동화 평가 결과는 고객에게 주요 사유를 설명해야 해요 (신용정보법 제36조의2)."))
-        notice = "\n".join(
-            [f"[대출 심사 결과 안내] {profile['name'] + ' ' if profile.get('name') else ''}고객님",
-             "고객님의 대출 신청은 아래 사유로 승인되지 않았습니다.", ""]
-            + [f"{i}. {F.name(r['feature'])}: {_reason_text(r)}" for i, r in enumerate(reasons, 1)]
-            + ["", config.DISCLAIMER])
-        with st.container(key="scr-copy"):
-            ui.copy_button("안내문 복사", notice)
-    _factor_table("주요 거절 사유", explain, reasons)
+        downs = explain.get("top_factors") or _shap_side(explain, profile, False, REASON_LIMIT)
+        ups = (explain.get("rejection_reasons") or [])[:OTHER_LIMIT] or _shap_side(explain, profile, True, OTHER_LIMIT)
+        return [("down", "위험을 낮춘 정보", f"승인 요인 Top {REASON_LIMIT}", downs[:REASON_LIMIT]),
+                ("up", "위험을 높인 정보", "", ups)]
+    ups = (explain.get("rejection_reasons") or [])[:REASON_LIMIT]
+    return [("up", "위험을 높인 정보", f"거절 사유 Top {REASON_LIMIT}", ups),
+            ("down", "위험을 낮춘 정보", "", _shap_side(explain, profile, False, OTHER_LIMIT))]
 
 
-def _xai_preview(result):
-    """판단 근거 미리 보기: 평균 고객 → 이 고객 부도 확률, 위험을 높인 · 낮춘 정보 수, XAI 화면에 있는 것.
-    카드 전체가 눌리는 버튼 (보이는 내용은 HTML, 위에 투명 버튼을 덮는다). 누르면 이 고객의 XAI 분석."""
-    approved = result["approval_status"] == "APPROVED"
-    try:
-        explain = CF.get_explain(result["customer_id"])
-    except Exception:
-        explain = {}
-    shap = explain.get("shap_values") or {}
+def _why_html(explain, profile, result, approved):
+    """판단 근거 표: 묶음별 항목 / 이 고객 / 동일 연령대 평균 / 영향 (SHAP) 막대 + 값, 마지막 묶음 제목 줄에 나머지 합계."""
+    groups = _why_groups(explain, profile, approved)
+    values = {r["feature"]: _risk_shap(explain, r) for _, _, _, rows in groups for r in rows}
+    peak = max((abs(v) for v in values.values() if v is not None), default=0) or 1
+    rest = {f: v for f, v in (explain.get("shap_values") or {}).items() if f not in values}
+    note = ""
+    if rest:
+        total = sum(rest.values())
+        note = (f'<em class="scr-why-note">나머지 정보 {len(rest)}개는 영향이 작아요 '
+                f'(합계 {"+" if total >= 0 else "-"}{abs(total):.2f})</em>')
+    shown = [g for g in groups if g[3]]
+    cols = '<span class="num">이 고객</span><span class="num">동일 연령대 평균</span><span>영향 (SHAP)</span>'
+    body = ""
+    for i, (kind, title, sub, rows) in enumerate(shown):
+        sub_html = f"<small>· {sub}</small>" if sub else ""
+        label = f'<i></i><b>{title}</b>{sub_html}'
+        if i == 0:  # 첫 묶음 제목은 열 이름 줄의 '항목' 칸에 (따로 한 줄을 쓰지 않아 한 화면에 들어간다)
+            body += f'<div class="scr-why-row scr-why-cols"><span class="scr-why-group {kind}">{label}</span>{cols}</div>'
+        else:  # 나머지 합계는 마지막 묶음 제목 줄 오른쪽에
+            body += f'<div class="scr-why-group {kind}">{label}{note if i == len(shown) - 1 else ""}</div>'
+        for r in rows:
+            v = values.get(r["feature"])
+            bar = ""
+            if v is not None:
+                tone = "up" if v >= 0 else "down"
+                bar = (f'<span class="scr-why-bar {tone}"><i style="width:{abs(v) / peak * 82:.1f}%"></i>'
+                       f'<b>{"+" if v >= 0 else "-"}{abs(v):.2f}</b></span>')
+            ref = r.get("reference_value")
+            body += (f'<div class="scr-why-row"><span>{escape(F.name(r["feature"]))}</span>'
+                     f'<b class="num">{F.fmt_value(r["feature"], r.get("current_value"))}</b>'
+                     f'<span class="num ref">{F.fmt_value(r["feature"], ref) if ref is not None else ""}</span>'
+                     f'{bar}</div>')
+    if not body:
+        body = '<p class="scr-why-empty">판단 근거를 받지 못했어요</p>'
+    elif len(shown) == 1 and note:
+        body += f'<div class="scr-why-group">{note}</div>'
+    return f'<div class="scr-why-table" role="table" aria-label="판단 근거">{body}</div>'
+
+
+def _why_intro(explain, result):
     base = explain.get("base_value")
-    flow = ""
-    if base is not None:
-        avg = 1 / (1 + math.exp(-base))
-        flow = (f'<div class="scr-xp-flow"><span>평균 고객<b>{avg * 100:.0f}%</b></span>'
-                f'{ui.icon("arrow", "#8B95A1", 20)}'
-                f'<span>이 고객<b class="{"" if approved else "fail"}">{result["default_probability"] * 100:.0f}%</b></span></div>'
-                f'<p class="scr-xp-count">위험을 높인 정보 <b>{sum(v > 0 for v in shap.values())}개</b> · '
-                f'낮춘 정보 <b>{sum(v < 0 for v in shap.values())}개</b></p>')
-    chips = "".join(f"<i>{c}</i>" for c in ("SHAP Waterfall", "사유 Top 5 전체", "승인되려면", "모델 전체 중요도"))
-    with st.container(key="scr-xp-head"):
-        st.html(ui.section_head("판단 근거", f'부도 확률이 어떻게 {"정해졌는지" if approved else "올라갔는지"} 보여 줘요.'))
-    with st.container(key="scr-act-xai"):
-        st.html(f'<div class="scr-act scr-xp">{flow}<div class="scr-xp-chips">{chips}</div>'
-                f'<span class="scr-xp-go">XAI 분석에서 자세히 보기{ui.icon("chevron", "#3182F6", 18)}</span></div>')
-        return st.button("판단 근거 자세히 보기", key="scr-act-btn-xai")
+    if base is None:
+        return "부도 확률이 어떻게 정해졌는지 보여 줘요."
+    avg, prob = 1 / (1 + math.exp(-base)), result["default_probability"]
+    tone = "ok" if result["approval_status"] == "APPROVED" else "fail"
+    return (f'부도 확률이 평균 고객 {avg * 100:.0f}%에서 이 고객 <b class="{tone}">{prob * 100:.0f}%</b>로 '
+            f'{"올라간" if prob >= avg else "내려간"} 이유예요.')
+
+
+def _notice(profile, explain):
+    """안내문 복사 글: 거절 사유 Top 5."""
+    reasons = (explain.get("rejection_reasons") or [])[:REASON_LIMIT]
+    return "\n".join(
+        [f"[대출 심사 결과 안내] {profile['name'] + ' ' if profile.get('name') else ''}고객님",
+         "고객님의 대출 신청은 아래 사유로 승인되지 않았습니다.", ""]
+        + [f"{i}. {F.name(r['feature'])}: {_reason_text(r)}" for i, r in enumerate(reasons, 1)]
+        + ["", config.DISCLAIMER])
 
 
 def _result_view():
     current = st.session_state.scr_current
     profile, result = current["profile"], current["result"]
     approved = result["approval_status"] == "APPROVED"
+    try:
+        explain, explain_error = CF.get_explain(result["customer_id"]), None
+    except Exception as e:
+        explain, explain_error = {}, e
 
-    # 머리: 제목 + 고객 한 줄 요약 (왼쪽), 정보 수정 · 상담 마치기 (오른쪽)
+    # 머리: 제목 + 고객 한 줄 요약 (왼쪽), 안내문 복사(거절) · 정보 수정 · 상담 마치기 (오른쪽)
     with st.container(key="scr-result-head", horizontal=True, vertical_alignment="bottom"):
         st.html(f'<div class="ui-page-head"><div><h1>심사 결과</h1>{_summary_html(profile, result)}</div></div>')
         with st.container(key="scr-result-actions", horizontal=True, gap="small"):
+            if not approved and explain.get("rejection_reasons"):
+                with st.container(key="scr-copy"):
+                    ui.copy_button("안내문 복사", _notice(profile, explain), height=44, cls="lg")
             st.button("정보 수정", key="scr-edit", on_click=CF.edit, args=(profile,),
                       disabled=connection.is_down())
             st.button("상담 마치기", key="scr-end", on_click=CF.end_consult)
 
-    st.html(_decision_html(result))
+    st.html(_decision_html(result, explain))
 
-    # 아래 줄: 사유 표(왼쪽) + 판단 근거 카드(오른쪽). 1440 × 900 한 화면에 들어오게
-    left, right = st.columns([1.75, 1], gap="medium")
-    with left:
-        _factors_section(result, profile, approved)
-    with right:
-        go_xai = _xai_preview(result)
+    # 판단 근거: 거절 사유 표와 판단 근거 카드를 한 장으로. 오른쪽 위 링크는 이 고객의 XAI 분석
+    with st.container(key="scr-why"):
+        with st.container(key="scr-why-head", horizontal=True, vertical_alignment="top"):
+            st.html(f'<div class="scr-why-title"><h2>판단 근거</h2><p>{_why_intro(explain, result)}</p></div>')
+            go_xai = st.button("SHAP Waterfall 크게 보기 →", key="scr-why-xai")
+        if explain_error is not None:
+            st.html(api_error_html("POST /explain", explain_error, "banner"))
+        else:
+            st.html(_why_html(explain, profile, result, approved))
     if go_xai:
         st.switch_page("views/xai.py")
 
@@ -293,7 +350,6 @@ st.html(f"<style>{CF.workspace_css()}{CSS_PATH.read_text(encoding='utf-8')}{CF.c
         + ui.mask_css(".st-key-frm-back button::before", "chevron", 16)
         + ui.mask_css(".st-key-apl-back button::before", "chevron", 16)
         + ui.mask_css(".st-key-agr-back button::before", "chevron", 16)
-        + ui.mask_css(".st-key-scr-edit button::before", "pencil", 14)
         + "</style>")
 CF.init_state()
 CF.take_pending()

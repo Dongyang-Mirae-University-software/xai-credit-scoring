@@ -11,8 +11,11 @@
   }
   button:hover { background: #F5F7FA; }
   button.done { color: #0B5E44; border-color: #0E7C5A; }
+  /* 심사 결과 머리 버튼 (정보 수정 · 상담 마치기와 같은 44px) */
+  button.lg { height: 44px; padding: 0 18px; border-color: #E5E8EB; border-radius: 14px; color: #4E5968; font-weight: 700; font-size: 15px; }
+  button.lg:hover { background: #F2F4F6; }
 </style>
-<button type="button">{{LABEL_HTML}}</button>
+<button type="button" class="{{CLASS}}">{{LABEL_HTML}}</button>
 <script>
   const TEXT = {{TEXT_JSON}};
   const LABEL = {{LABEL_JSON}};

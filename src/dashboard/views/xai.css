@@ -1625,11 +1625,11 @@ div[role="dialog"]:has(.xai-find-sub) [data-testid="stFormSubmitButton"] button 
 .bs2-share { gap: 6px; }
 .bs2-share > span { display: flex; align-items: baseline; gap: 8px; }
 .bs2-share > span strong { font-size: 26px; }
-[data-testid="stTabs"] .xai-sum-grid .bs li { height: 26px; }
-[data-testid="stTabs"] .xai-sum-grid .bs-track { height: 20px; }
+[data-testid="stTabs"] .xai-sum-grid .bs li { height: 30px; }
+[data-testid="stTabs"] .xai-sum-grid .bs-track { height: 24px; }
 [data-testid="stTabs"] .bs-axis { margin-top: 10px; }
 .xai-bs-card .bs li { height: 32px; }
-[data-testid="stTabs"] .xai-bs-card .bs li { height: 26px; }
+[data-testid="stTabs"] .xai-bs-card .bs li { height: 30px; }
 [data-testid="stTabs"] .xai-card .xai-howto li { font-size: 15px; }
 [data-testid="stTabs"] .xai-howto { padding: 14px 18px; }
 [data-testid="stTabs"] .xai-howto ul { gap: 6px; }
@@ -1641,3 +1641,7 @@ div[role="dialog"]:has(.xai-find-sub) [data-testid="stFormSubmitButton"] button 
 /* 거절 사유 · 위험을 높인 정보 Top 5: 다섯 개 모두 위험을 높인 정보라 순위 원을 빨간 톤으로 */
 .xr-rank { background: var(--fail-bg); color: var(--fail-text); }
 .xr > li:first-child .xr-rank { background: var(--fail); color: #FFF; }
+
+/* 모델이 중요하게 보는 정보: 대안 데이터 비중은 오른쪽 칸 위 (예전 '읽는 법' 자리) */
+.xai-sum-grid aside .bs2-share { flex: none; padding: 18px 20px; border-radius: 12px; background: var(--fill); }
+.xai-sum-grid aside .bs2-share > span { flex-wrap: wrap; }
