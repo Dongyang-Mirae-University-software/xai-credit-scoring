@@ -1625,11 +1625,11 @@ div[role="dialog"]:has(.xai-find-sub) [data-testid="stFormSubmitButton"] button 
 .bs2-share { gap: 6px; }
 .bs2-share > span { display: flex; align-items: baseline; gap: 8px; }
 .bs2-share > span strong { font-size: 26px; }
-[data-testid="stTabs"] .xai-sum-grid .bs li { height: 26px; }
-[data-testid="stTabs"] .xai-sum-grid .bs-track { height: 20px; }
+[data-testid="stTabs"] .xai-sum-grid .bs li { height: 30px; }
+[data-testid="stTabs"] .xai-sum-grid .bs-track { height: 24px; }
 [data-testid="stTabs"] .bs-axis { margin-top: 10px; }
 .xai-bs-card .bs li { height: 32px; }
-[data-testid="stTabs"] .xai-bs-card .bs li { height: 26px; }
+[data-testid="stTabs"] .xai-bs-card .bs li { height: 30px; }
 [data-testid="stTabs"] .xai-card .xai-howto li { font-size: 15px; }
 [data-testid="stTabs"] .xai-howto { padding: 14px 18px; }
 [data-testid="stTabs"] .xai-howto ul { gap: 6px; }
