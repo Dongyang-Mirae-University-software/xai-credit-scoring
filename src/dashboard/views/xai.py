@@ -471,9 +471,6 @@ def _beeswarm(summary, reason_features):
     note = ("" if swarm else
             '<p class="xai-note warn">고객별 점 분포는 API(/explain/summary 의 beeswarm)가 추가되면 표시돼요. '
             "지금은 변수별 평균 영향 크기(|SHAP| 평균)를 띠로 보여줘요.</p>")
-    # 점 색 범례는 따로 설명하지 않고 축 줄의 '높을수록 위험↑' 열 아래에 '낮음 ━ 높음' 막대만 (빨강 = 값이 높음)
-    color_legend = ('<span class="bs-axis-color" aria-label="점 색: 파랑은 값이 낮음, 빨강은 높음">낮음<i></i>높음</span>'
-                    if swarm else "<span></span>")
     return f"""
     {_beeswarm_head(summary)}
     <div class="xai-sum-grid">
@@ -482,7 +479,7 @@ def _beeswarm(summary, reason_features):
         <div class="bs-axis"><span></span><span></span><span class="bs-axis-track">
           <em class="minus" style="right:calc({100 - pos(0):.2f}% + 44px)">← 위험 감소</em>
           <em class="zero" style="left:{pos(0):.2f}%">SHAP 값</em>
-          <em class="plus" style="left:calc({pos(0):.2f}% + 44px)">위험 증가 →</em></span>{color_legend}</div>
+          <em class="plus" style="left:calc({pos(0):.2f}% + 44px)">위험 증가 →</em></span><span></span></div>
       </div>
       <aside>{_share_head(summary.get("features", []))}{note}</aside>
     </div>"""

@@ -1642,14 +1642,6 @@ div[role="dialog"]:has(.xai-find-sub) [data-testid="stFormSubmitButton"] button 
 .xr-rank { background: var(--fail-bg); color: var(--fail-text); }
 .xr > li:first-child .xr-rank { background: var(--fail); color: #FFF; }
 
-/* 모델이 중요하게 보는 정보: 대안 데이터 비중은 오른쪽 칸 (예전 '읽는 법' 자리), 점 색 범례는 축 줄 오른쪽 끝 */
-.xai-sum-grid aside .bs2-share { flex: none; margin-top: auto; padding: 18px 20px; border-radius: 12px; background: var(--fill); }
+/* 모델이 중요하게 보는 정보: 대안 데이터 비중은 오른쪽 칸 위 (예전 '읽는 법' 자리) */
+.xai-sum-grid aside .bs2-share { flex: none; padding: 18px 20px; border-radius: 12px; background: var(--fill); }
 .xai-sum-grid aside .bs2-share > span { flex-wrap: wrap; }
-.bs-axis .bs-axis-color {
-  display: flex; align-items: center; justify-content: flex-end; gap: 6px;
-  font-size: 13px; color: var(--ink-3); white-space: nowrap;
-}
-.bs-axis .bs-axis-color i {
-  width: 40px; height: 6px; border-radius: 999px;
-  background: linear-gradient(90deg, var(--risk-down), var(--risk-up));
-}
