@@ -420,16 +420,6 @@ def _share_head(features):
             f'<div class="bs2-share-legend">{legend}</div></div>')
 
 
-def _how_to_read():
-    """그림 읽는 법 (오른쪽 칸)."""
-    items = [("위치", "가운데 선 오른쪽은 위험을 높였고, 왼쪽은 낮췄어요"),
-             ("퍼진 폭", "넓게 퍼질수록 고객마다 영향이 달라요"),
-             ("순서", "위에 있을수록 모델이 많이 봐요"),
-             ("파란 이름", "통신비 · 공과금 같은 대안 데이터예요")]
-    rows = "".join(f"<li><b>{k}</b><span>{v}</span></li>" for k, v in items)
-    return f'<div class="xai-howto"><strong>읽는 법</strong><ul>{rows}</ul></div>'
-
-
 def _beeswarm_head(summary):
     """카드 머리 (토스식): '모델은 ○○과 ○○를 가장 많이 봐요' 큰 한 줄 + 대안 데이터 비중."""
     feats = sorted(summary.get("features", []), key=lambda x: x["mean_abs_shap"], reverse=True)
@@ -493,7 +483,7 @@ def _beeswarm(summary, reason_features):
           <em class="zero" style="left:{pos(0):.2f}%">SHAP 값</em>
           <em class="plus" style="left:calc({pos(0):.2f}% + 44px)">위험 증가 →</em></span><span></span></div>
       </div>
-      <aside>{_how_to_read()}{note}{color_legend}</aside>
+      <aside>{note}{color_legend}</aside>
     </div>"""
 
 
