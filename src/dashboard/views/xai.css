@@ -1647,8 +1647,10 @@ div[role="dialog"]:has(.xai-find-sub) [data-testid="stFormSubmitButton"] button 
 .xai-sum-grid aside .bs2-share > span { flex-wrap: wrap; }
 
 /* SHAP Summary Plot 원본 이미지 (이슈 #190): 위 차트와 같은 내용이라 접어 둔다. 제목 줄을 누르면 펼쳐진다 */
-.xai-card.xai-png { margin-top: 16px; padding: 18px 28px; }
-.xai-png > summary { display: flex; align-items: baseline; gap: 12px; cursor: pointer; list-style: none; }
+/* .xai-card 의 flex · gap 을 쓰면 접힌 details 의 보이지 않는 본문 자리에도 gap 이 생겨 제목 줄 아래가 비므로 block 으로.
+   (이 파일은 st.html 로 넣으므로 주석에도 꺾쇠 태그를 쓰지 않는다 - 쓰면 스타일 전체가 지워진다) */
+.xai-card.xai-png { display: block; margin-top: 16px; padding: 18px 28px; }
+.xai-png > summary { display: flex; align-items: center; gap: 12px; min-height: 28px; cursor: pointer; list-style: none; }
 .xai-png > summary::-webkit-details-marker { display: none; }
 .xai-png > summary b { flex: none; white-space: nowrap; font-size: 17px; font-weight: 700; color: var(--ink); }
 .xai-png > summary span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
