@@ -260,16 +260,15 @@ def _why_html(explain, profile, result, approved):
         note = (f'<em class="scr-why-note">나머지 정보 {len(rest)}개는 영향이 작아요 '
                 f'(합계 {"+" if total >= 0 else "-"}{abs(total):.2f})</em>')
     shown = [g for g in groups if g[3]]
-    head = ('<div class="scr-why-row scr-why-cols"><span>항목</span><span class="num">이 고객</span>'
-            '<span class="num">동일 연령대 평균</span><span>영향 (SHAP)</span></div>')
+    cols = '<span class="num">이 고객</span><span class="num">동일 연령대 평균</span><span>영향 (SHAP)</span>'
     body = ""
     for i, (kind, title, sub, rows) in enumerate(shown):
         sub_html = f"<small>· {sub}</small>" if sub else ""
-        # 나머지 합계는 마지막 묶음 제목 줄 오른쪽에 (따로 한 줄을 쓰지 않아 한 화면에 들어간다)
-        tail = note if i == len(shown) - 1 else ""
-        body += f'<div class="scr-why-group {kind}"><i></i><b>{title}</b>{sub_html}{tail}</div>'
-        if i == 0:
-            body += head
+        label = f'<i></i><b>{title}</b>{sub_html}'
+        if i == 0:  # 첫 묶음 제목은 열 이름 줄의 '항목' 칸에 (따로 한 줄을 쓰지 않아 한 화면에 들어간다)
+            body += f'<div class="scr-why-row scr-why-cols"><span class="scr-why-group {kind}">{label}</span>{cols}</div>'
+        else:  # 나머지 합계는 마지막 묶음 제목 줄 오른쪽에
+            body += f'<div class="scr-why-group {kind}">{label}{note if i == len(shown) - 1 else ""}</div>'
         for r in rows:
             v = values.get(r["feature"])
             bar = ""
@@ -284,6 +283,8 @@ def _why_html(explain, profile, result, approved):
                      f'{bar}</div>')
     if not body:
         body = '<p class="scr-why-empty">판단 근거를 받지 못했어요</p>'
+    elif len(shown) == 1 and note:
+        body += f'<div class="scr-why-group">{note}</div>'
     return f'<div class="scr-why-table" role="table" aria-label="판단 근거">{body}</div>'
 
 

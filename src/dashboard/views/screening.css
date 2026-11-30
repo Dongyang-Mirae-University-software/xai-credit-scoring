@@ -68,7 +68,7 @@
 /* =========================================================================
    판단 근거 (거절 사유 표 + 판단 근거 카드를 한 장으로)
    ========================================================================= */
-.st-key-scr-why { gap: 12px; padding: 20px 32px 16px; background: var(--card); border-radius: var(--radius-card); }
+.st-key-scr-why { gap: 10px; padding: 20px 32px 16px; background: var(--card); border-radius: var(--radius-card); }
 .st-key-scr-why-head { justify-content: space-between; align-items: center; flex-wrap: nowrap; }
 .scr-why-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
 .scr-why-title h2 { margin: 0; padding: 0; font-size: 18px; font-weight: 700; line-height: 1.4; color: var(--ink); }
@@ -83,8 +83,9 @@
 .st-key-scr-why-xai button:hover, .st-key-scr-why-xai button:focus { background: transparent; }
 .st-key-scr-why-xai button:hover p { color: var(--accent-hover); text-decoration: underline; }
 
-.scr-why-group { display: flex; align-items: center; gap: 8px; padding: 14px 0 4px; }
+.scr-why-group { display: flex; align-items: center; gap: 8px; padding: 12px 0 4px; }
 .scr-why-group:first-child { padding-top: 0; }
+.scr-why-cols .scr-why-group { padding: 0; }
 .scr-why-group i { width: 10px; height: 10px; border-radius: 3px; }
 .scr-why-group.up i { background: var(--risk-up); }
 .scr-why-group.down i { background: var(--risk-down); }
@@ -93,13 +94,13 @@
 
 .scr-why-row {
   display: grid; grid-template-columns: minmax(0, 1fr) 100px 130px minmax(0, 2fr); column-gap: 24px;
-  align-items: center; min-height: 36px; border-bottom: 1px solid var(--divider);
+  align-items: center; min-height: 40px; border-bottom: 1px solid var(--divider);
   font-size: 15px; color: var(--ink);
 }
 .scr-why-row .num { text-align: right; font-variant-numeric: tabular-nums; }
 .scr-why-row b.num { font-weight: 700; }
 .scr-why-row .ref { color: var(--ink-3); }
-.scr-why-cols { min-height: 28px; border-bottom-color: var(--border); font-size: 12px; color: var(--ink-3); }
+.scr-why-cols { min-height: 30px; border-bottom-color: var(--border); font-size: 12px; color: var(--ink-3); }
 .scr-why-bar { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .scr-why-bar i { height: 13px; min-width: 4px; border-radius: 4px; }
 .scr-why-bar b { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
