@@ -80,9 +80,13 @@ def _grade_range(grade, scale, low, high):
     return None
 
 
-# 계기판 (SVG 400 × 236): 가운데 (200, 206), 반지름 160, 띠 두께 28
+# 계기판 (SVG 400 × 240): 가운데 (200, 206), 반지름 160, 띠 두께 28.
+# st.html 은 <svg> 를 지우므로(HTML 만 허용) data URI <img> 로 넣는다 → 색은 페이지 토큰 대신 같은 값을 직접 쓴다
 GAUGE_C, GAUGE_R, GAUGE_W = (200, 206), 160, 28
 GRADE_COLORS = {"E": "#F04452", "D": "#FF8E8E", "C": "#FFC342", "B": "#7DD3A8", "A": "#03A94D"}
+TONE_COLORS = {"ok": "#038740", "mid": "#A36500", "fail": "#D22030"}
+INK, INK_2, INK_3 = "#191F28", "#4E5968", "#8B95A1"
+GAUGE_FONT = "Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif"
 
 
 def _gauge_point(score, low, high, radius):
@@ -92,51 +96,57 @@ def _gauge_point(score, low, high, radius):
     return GAUGE_C[0] + radius * math.cos(angle), GAUGE_C[1] - radius * math.sin(angle)
 
 
+def _arc(a, b, low, high, color):
+    r = GAUGE_R
+    (x1, y1), (x2, y2) = _gauge_point(a, low, high, r), _gauge_point(b, low, high, r)
+    return f'<path d="M{x1:.1f} {y1:.1f} A{r} {r} 0 0 1 {x2:.1f} {y2:.1f}" stroke="{color}"/>'
+
+
+def _text(x, y, label, size=15, weight=700, color=INK_3):
+    return (f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="middle" font-size="{size}" font-weight="{weight}" '
+            f'fill="{color}">{escape(label)}</text>')
+
+
 def _gauge(score, grade, approval_score):
     """반원 계기판: 등급 구간 색(구간은 API /health 의 grade_scale), 승인 기준 점선, 바늘 = 신용 점수.
     구간 이름은 양 끝 등급과 가운데 묶음(예: E · D~B · A)만 적는다 (가운데 구간이 20점 안팎으로 좁다)."""
     health = _health()
     scale, (low, high) = health.get("grade_scale") or [], health.get("score_range") or (300, 850)
     r, (cx, cy) = GAUGE_R, GAUGE_C
-    parts = []
-    lower = low
-    bounds = []
+    bounds, lower = [], low
     for g, upper in scale:
-        top = min(upper, high)
-        bounds.append((g, lower, top))
-        (x1, y1), (x2, y2) = _gauge_point(lower, low, high, r), _gauge_point(top, low, high, r)
-        parts.append(f'<path d="M{x1:.1f} {y1:.1f} A{r} {r} 0 0 1 {x2:.1f} {y2:.1f}" stroke="{GRADE_COLORS.get(g, "#D1D6DB")}"/>')
-        lower = top
-    if not scale:  # 구간을 못 받으면 회색 띠 하나
-        (x1, y1), (x2, y2) = _gauge_point(low, low, high, r), _gauge_point(high, low, high, r)
-        parts.append(f'<path d="M{x1:.1f} {y1:.1f} A{r} {r} 0 0 1 {x2:.1f} {y2:.1f}" stroke="#E5E8EB"/>')
-    arcs = f'<g class="g-arc" fill="none" stroke-width="{GAUGE_W}">{"".join(parts)}</g>'
+        bounds.append((g, lower, min(upper, high)))
+        lower = min(upper, high)
+    arcs = "".join(_arc(a, b, low, high, GRADE_COLORS.get(g, "#D1D6DB")) for g, a, b in bounds) \
+        or _arc(low, high, low, high, "#E5E8EB")  # 구간을 못 받으면 회색 띠 하나
+    parts = [f'<g fill="none" stroke-width="{GAUGE_W}">{arcs}</g>']
 
-    labels = ""
     if len(bounds) >= 3:
+        tone = TONE_COLORS[RISK_TONE[GRADE_RISK.get(grade, "high")]]
         groups = [(bounds[0][0], bounds[0][1], bounds[0][2], [bounds[0][0]]),
                   (f"{bounds[1][0]}~{bounds[-2][0]}", bounds[1][1], bounds[-2][2], [b[0] for b in bounds[1:-1]]),
                   (bounds[-1][0], bounds[-1][1], bounds[-1][2], [bounds[-1][0]])]
-        for text, a, b, members in groups:
+        for label, a, b, members in groups:
             x, y = _gauge_point((a + b) / 2, low, high, r + GAUGE_W / 2 + 18)
-            on = f' class="on {RISK_TONE[GRADE_RISK.get(grade, "high")]}"' if grade in members else ""
-            labels += f'<text x="{x:.1f}" y="{y + 5:.1f}" text-anchor="middle"{on}>{escape(text)}</text>'
+            parts.append(_text(x, y + 5, label, color=tone if grade in members else INK_3))
 
-    line = ""
     if approval_score is not None:
-        (x1, y1) = _gauge_point(approval_score, low, high, r - GAUGE_W / 2 - 4)
-        (x2, y2) = _gauge_point(approval_score, low, high, r + GAUGE_W / 2 + 4)
-        (tx, ty) = _gauge_point(approval_score, low, high, r - GAUGE_W / 2 - 30)
-        line = (f'<line class="g-cut" x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}"/>'
-                f'<text class="g-cut-label" x="{tx:.1f}" y="{ty + 4:.1f}" text-anchor="middle">승인 {approval_score}</text>')
+        x1, y1 = _gauge_point(approval_score, low, high, r - GAUGE_W / 2 - 4)
+        x2, y2 = _gauge_point(approval_score, low, high, r + GAUGE_W / 2 + 4)
+        tx, ty = _gauge_point(approval_score, low, high, r - GAUGE_W / 2 - 32)
+        parts.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{INK}" '
+                     f'stroke-width="2.5" stroke-dasharray="3 3"/>')
+        parts.append(_text(tx, ty + 5, f"승인 {approval_score}", 14, 500, INK_2))
 
     nx, ny = _gauge_point(score, low, high, r - GAUGE_W / 2 - 34)
-    needle = (f'<line class="g-needle" x1="{cx}" y1="{cy}" x2="{nx:.1f}" y2="{ny:.1f}"/>'
-              f'<circle class="g-hub" cx="{cx}" cy="{cy}" r="10"/>')
-    ends = (f'<text class="g-end" x="{cx - r}" y="{cy + 28}" text-anchor="middle">{low}</text>'
-            f'<text class="g-end" x="{cx + r}" y="{cy + 28}" text-anchor="middle">{high}</text>')
-    return (f'<svg class="scr-gauge" viewBox="0 0 400 240" role="img" '
-            f'aria-label="신용 점수 {score}점, {low}~{high}점 중">{arcs}{labels}{line}{needle}{ends}</svg>')
+    parts.append(f'<line x1="{cx}" y1="{cy}" x2="{nx:.1f}" y2="{ny:.1f}" stroke="{INK}" stroke-width="6" '
+                 f'stroke-linecap="round"/><circle cx="{cx}" cy="{cy}" r="11" fill="{INK}"/>')
+    parts.append(_text(cx - r, cy + 30, str(low), 14, 400))
+    parts.append(_text(cx + r, cy + 30, str(high), 14, 400))
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240" viewBox="0 0 400 240" '
+           f'font-family="{GAUGE_FONT}">{"".join(parts)}</svg>')
+    return (f'<img class="scr-gauge" src="{ui.data_uri(svg)}" width="400" height="240" '
+            f'alt="신용 점수 {score}점 ({low}~{high}점)">')
 
 
 def _decision_html(result, explain):

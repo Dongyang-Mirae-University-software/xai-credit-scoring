@@ -6,7 +6,7 @@
    머리: 제목 + 고객 한 줄 / 안내문 복사 · 정보 수정 · 상담 마치기
    ========================================================================= */
 .st-key-scr-result-head { justify-content: space-between; flex-wrap: nowrap; }
-.scr-summary { margin: 8px 0 0; font-size: 16px; color: var(--ink-3); }
+.scr-summary { margin: 4px 0 0; font-size: 15px; color: var(--ink-3); }
 .scr-summary b { font-weight: 700; color: var(--accent); }
 
 .st-key-scr-result-actions { width: auto !important; flex: 0 0 auto; justify-content: flex-end; align-items: center; }
@@ -28,90 +28,83 @@
 .st-key-scr-end button:hover { background: #333D4B; }
 
 /* =========================================================================
-   위 두 칸: 계기판 · 판정 / 부도 확률
+   위 두 칸: 계기판 · 판정 / 부도 확률. 1440 × 900 에서 판단 근거까지 스크롤 없이 들어가는 크기
    ========================================================================= */
-.scr-top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: 24px; }
-.scr-card { background: var(--card); border-radius: var(--radius-card); padding: 28px 32px; }
-.scr-label { display: block; font-size: 14px; color: var(--ink-3); }
-.scr-big { display: block; font-size: 64px; font-weight: 700; line-height: 1.05; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
-.scr-big small { margin-left: 8px; font-size: 22px; font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
+/* 결과 화면만 블록 사이 간격을 16px 로 (기본 24px) */
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"]:has(.st-key-scr-why) { gap: 16px; }
+.scr-top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: 16px; }
+.scr-card { background: var(--card); border-radius: var(--radius-card); padding: 20px 28px; }
+.scr-label { display: block; font-size: 13px; line-height: 1.4; color: var(--ink-3); }
+.scr-big { display: block; font-size: 44px; font-weight: 700; line-height: 1.05; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.scr-big small { margin-left: 6px; font-size: 17px; font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
 .scr-big.fail, .scr-card b.fail { color: var(--fail-text); }
 .scr-big.ok, .scr-card b.ok { color: var(--ok-text); }
 .scr-card b.mid { color: var(--mid-text); }
 
-.scr-judge { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 24px; }
-.scr-gauge { display: block; width: 100%; max-width: 400px; height: auto; font-family: var(--font); }
-.scr-gauge .g-arc path { stroke-linecap: butt; }
-.scr-gauge text { font-size: 15px; font-weight: 700; fill: var(--ink-3); }
-.scr-gauge text.on.fail { fill: var(--fail-text); }
-.scr-gauge text.on.mid { fill: var(--mid-text); }
-.scr-gauge text.on.ok { fill: var(--ok-text); }
-.scr-gauge .g-cut { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 3 3; }
-.scr-gauge .g-cut-label { font-size: 13px; font-weight: 500; fill: var(--ink-2); }
-.scr-gauge .g-needle { stroke: var(--ink); stroke-width: 5; stroke-linecap: round; }
-.scr-gauge .g-hub { fill: var(--ink); }
-.scr-gauge .g-end { font-size: 13px; font-weight: 400; fill: var(--ink-3); }
-.scr-judge-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.scr-verdict { display: flex; align-items: baseline; gap: 10px; margin-bottom: 18px; font-size: 36px; font-weight: 700; line-height: 1.2; }
-.scr-verdict small { font-size: 17px; font-weight: 500; color: var(--ink-3); }
+.scr-judge { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 20px; }
+.scr-gauge { display: block; width: 100%; max-width: 280px; height: auto; margin: 0 auto; }
+.scr-judge-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.scr-verdict { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 26px; font-weight: 700; line-height: 1.25; }
+.scr-verdict small { font-size: 14px; font-weight: 500; color: var(--ink-3); }
 .scr-verdict.fail { color: var(--fail-text); }
 .scr-verdict.ok { color: var(--ok-text); }
-.scr-judge-text p { margin: 0; font-size: 16px; line-height: 1.6; color: var(--ink-2); }
-.scr-judge-text .scr-big + p { margin-top: 12px; }
+.scr-judge-text p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+.scr-judge-text .scr-big + p { margin-top: 6px; }
 
-.scr-prob { display: flex; flex-direction: column; gap: 4px; }
-.scr-prob-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; }
-.scr-prob-head > span { font-size: 15px; color: var(--ink-2); }
-.scr-dots { display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 6px; margin: 18px 0 14px; max-width: 520px; }
+.scr-prob { display: flex; flex-direction: column; gap: 2px; }
+.scr-prob-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
+.scr-prob-head > span { font-size: 14px; color: var(--ink-2); }
+.scr-dots { display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 5px; margin: 14px 0 10px; max-width: 400px; }
 .scr-dots i { aspect-ratio: 1; border-radius: 50%; background: var(--border); }
 .scr-dots i.on { background: var(--fail); }
-.scr-prob p { margin: 0; font-size: 15px; color: var(--ink-3); }
+.scr-prob p { margin: 0; font-size: 14px; color: var(--ink-3); }
 
 /* =========================================================================
    판단 근거 (거절 사유 표 + 판단 근거 카드를 한 장으로)
    ========================================================================= */
-.st-key-scr-why { gap: 20px; padding: 28px 32px 24px; background: var(--card); border-radius: var(--radius-card); }
-.st-key-scr-why-head { justify-content: space-between; flex-wrap: nowrap; }
-.scr-why-title h2 { margin: 0; padding: 0; font-size: 22px; font-weight: 700; line-height: 1.4; color: var(--ink); }
-.scr-why-title p { margin: 4px 0 0; font-size: 16px; color: var(--ink-2); }
+.st-key-scr-why { gap: 10px; padding: 18px 28px 16px; background: var(--card); border-radius: var(--radius-card); }
+.st-key-scr-why-head { justify-content: space-between; align-items: center; flex-wrap: nowrap; }
+.scr-why-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
+.scr-why-title h2 { margin: 0; padding: 0; font-size: 18px; font-weight: 700; line-height: 1.4; color: var(--ink); }
+.scr-why-title p { margin: 0; font-size: 14px; color: var(--ink-2); }
 .scr-why-title p b.fail { color: var(--fail-text); }
 .scr-why-title p b.ok { color: var(--ok-text); }
 .st-key-scr-why-head .stElementContainer:has(.stButton) { width: auto !important; flex: 0 0 auto; }
 .st-key-scr-why-xai button {
-  min-height: 0; height: auto; padding: 4px 0; border: 0; background: transparent; box-shadow: none;
+  min-height: 0; height: auto; padding: 2px 0; border: 0; background: transparent; box-shadow: none;
 }
-.st-key-scr-why-xai button p { font-size: 16px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+.st-key-scr-why-xai button p { font-size: 14px; font-weight: 700; color: var(--accent); white-space: nowrap; }
 .st-key-scr-why-xai button:hover, .st-key-scr-why-xai button:focus { background: transparent; }
 .st-key-scr-why-xai button:hover p { color: var(--accent-hover); text-decoration: underline; }
 
-.scr-why-group { display: flex; align-items: center; gap: 10px; padding: 18px 0 6px; }
+.scr-why-group { display: flex; align-items: center; gap: 8px; padding: 10px 0 2px; }
 .scr-why-group:first-child { padding-top: 0; }
-.scr-why-group i { width: 12px; height: 12px; border-radius: 3px; }
+.scr-why-group i { width: 10px; height: 10px; border-radius: 3px; }
 .scr-why-group.up i { background: var(--risk-up); }
 .scr-why-group.down i { background: var(--risk-down); }
-.scr-why-group b { font-size: 17px; font-weight: 700; color: var(--ink); }
-.scr-why-group small { font-size: 16px; color: var(--ink-3); }
+.scr-why-group b { font-size: 14px; font-weight: 700; color: var(--ink); }
+.scr-why-group small { font-size: 13px; color: var(--ink-3); }
 
 .scr-why-row {
-  display: grid; grid-template-columns: minmax(0, 1fr) 120px 160px minmax(0, 2fr); column-gap: 24px;
-  align-items: center; min-height: 54px; border-bottom: 1px solid var(--divider);
-  font-size: 17px; color: var(--ink);
+  display: grid; grid-template-columns: minmax(0, 1fr) 100px 130px minmax(0, 2fr); column-gap: 20px;
+  align-items: center; min-height: 32px; border-bottom: 1px solid var(--divider);
+  font-size: 14px; color: var(--ink);
 }
 .scr-why-row .num { text-align: right; font-variant-numeric: tabular-nums; }
 .scr-why-row b.num { font-weight: 700; }
 .scr-why-row .ref { color: var(--ink-3); }
-.scr-why-cols { min-height: 40px; border-bottom-color: var(--border); font-size: 14px; color: var(--ink-3); }
-.scr-why-bar { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.scr-why-bar i { height: 14px; min-width: 4px; border-radius: 4px; }
-.scr-why-bar b { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.scr-why-cols { min-height: 28px; border-bottom-color: var(--border); font-size: 12px; color: var(--ink-3); }
+.scr-why-bar { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.scr-why-bar i { height: 10px; min-width: 4px; border-radius: 4px; }
+.scr-why-bar b { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .scr-why-bar.up i { background: var(--fail-text); }
 .scr-why-bar.up b { color: var(--fail-text); }
 .scr-why-bar.down i { background: var(--risk-down); }
 .scr-why-bar.down b { color: var(--risk-down); }
-.scr-why-note { margin: 14px 0 0; font-size: 15px; color: var(--ink-3); }
-.scr-why-empty { margin: 0; font-size: 15px; color: var(--ink-3); }
+.scr-why-note { margin: 8px 0 0; font-size: 13px; color: var(--ink-3); }
+.scr-why-empty { margin: 0; font-size: 14px; color: var(--ink-3); }
 
 @media (max-width: 1100px) {
   .scr-top { grid-template-columns: minmax(0, 1fr); }
-  .scr-why-row { grid-template-columns: minmax(0, 1fr) 90px 120px minmax(0, 1.4fr); column-gap: 16px; }
+  .scr-why-row { grid-template-columns: minmax(0, 1fr) 80px 110px minmax(0, 1.4fr); column-gap: 14px; }
 }
