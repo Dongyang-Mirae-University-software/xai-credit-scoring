@@ -80,9 +80,9 @@ def _grade_range(grade, scale, low, high):
     return None
 
 
-# 계기판 (SVG 400 × 240): 가운데 (200, 206), 반지름 160, 띠 두께 28.
+# 계기판 (SVG 400 × 240): 가운데 (200, 206), 반지름 160, 띠 두께 34.
 # st.html 은 <svg> 를 지우므로(HTML 만 허용) data URI <img> 로 넣는다 → 색은 페이지 토큰 대신 같은 값을 직접 쓴다
-GAUGE_C, GAUGE_R, GAUGE_W = (200, 206), 160, 28
+GAUGE_C, GAUGE_R, GAUGE_W = (200, 206), 160, 34
 GRADE_COLORS = {"E": "#F04452", "D": "#FF8E8E", "C": "#FFC342", "B": "#7DD3A8", "A": "#03A94D"}
 TONE_COLORS = {"ok": "#038740", "mid": "#A36500", "fail": "#D22030"}
 INK, INK_2, INK_3 = "#191F28", "#4E5968", "#8B95A1"
@@ -182,8 +182,7 @@ def _decision_html(result, explain):
       <section class="scr-card scr-judge">
         {_gauge(score, grade, cut)}
         <div class="scr-judge-text">
-          <span class="scr-label">판정</span>
-          <strong class="scr-verdict {tone}">{'승인' if approved else '거절'}<small>{'APPROVED' if approved else 'REJECTED'}</small></strong>
+          <strong class="scr-verdict {tone}"><span class="scr-label">판정</span>{'승인' if approved else '거절'}<small>{'APPROVED' if approved else 'REJECTED'}</small></strong>
           <span class="scr-label">신용 점수</span>
           <strong class="scr-big {tone}">{score}<small>/ {high}</small></strong>
           {gap}{grade_line}
@@ -250,18 +249,25 @@ def _why_groups(explain, profile, approved):
 
 
 def _why_html(explain, profile, result, approved):
-    """판단 근거 표: 묶음별 항목 / 이 고객 / 동일 연령대 평균 / 영향 (SHAP) 막대 + 값, 맨 아래 나머지 합계."""
+    """판단 근거 표: 묶음별 항목 / 이 고객 / 동일 연령대 평균 / 영향 (SHAP) 막대 + 값, 마지막 묶음 제목 줄에 나머지 합계."""
     groups = _why_groups(explain, profile, approved)
     values = {r["feature"]: _risk_shap(explain, r) for _, _, _, rows in groups for r in rows}
     peak = max((abs(v) for v in values.values() if v is not None), default=0) or 1
+    rest = {f: v for f, v in (explain.get("shap_values") or {}).items() if f not in values}
+    note = ""
+    if rest:
+        total = sum(rest.values())
+        note = (f'<em class="scr-why-note">나머지 정보 {len(rest)}개는 영향이 작아요 '
+                f'(합계 {"+" if total >= 0 else "-"}{abs(total):.2f})</em>')
+    shown = [g for g in groups if g[3]]
     head = ('<div class="scr-why-row scr-why-cols"><span>항목</span><span class="num">이 고객</span>'
             '<span class="num">동일 연령대 평균</span><span>영향 (SHAP)</span></div>')
     body = ""
-    for i, (kind, title, sub, rows) in enumerate(groups):
-        if not rows:
-            continue
+    for i, (kind, title, sub, rows) in enumerate(shown):
         sub_html = f"<small>· {sub}</small>" if sub else ""
-        body += f'<div class="scr-why-group {kind}"><i></i><b>{title}</b>{sub_html}</div>'
+        # 나머지 합계는 마지막 묶음 제목 줄 오른쪽에 (따로 한 줄을 쓰지 않아 한 화면에 들어간다)
+        tail = note if i == len(shown) - 1 else ""
+        body += f'<div class="scr-why-group {kind}"><i></i><b>{title}</b>{sub_html}{tail}</div>'
         if i == 0:
             body += head
         for r in rows:
@@ -278,13 +284,7 @@ def _why_html(explain, profile, result, approved):
                      f'{bar}</div>')
     if not body:
         body = '<p class="scr-why-empty">판단 근거를 받지 못했어요</p>'
-    rest = {f: v for f, v in (explain.get("shap_values") or {}).items() if f not in values}
-    note = ""
-    if rest:
-        total = sum(rest.values())
-        note = (f'<p class="scr-why-note">나머지 정보 {len(rest)}개는 영향이 작아요 '
-                f'(합계 {"+" if total >= 0 else "-"}{abs(total):.2f})</p>')
-    return f'<div class="scr-why-table" role="table" aria-label="판단 근거">{body}</div>{note}'
+    return f'<div class="scr-why-table" role="table" aria-label="판단 근거">{body}</div>'
 
 
 def _why_intro(explain, result):
