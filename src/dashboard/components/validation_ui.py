@@ -1,6 +1,6 @@
 """모델 검증 화면(공정성 · 모델 성능 · 통계 검증) 공통 틀 (#182 모델 검증 2안).
 
-세 화면 모두 '왼쪽 대표 숫자 칸 + 오른쪽 주요 차트' 한 줄 아래에 나머지 차트를 두고, 추가 과제는 맨 아래에 둔다.
+세 화면 모두 '왼쪽 대표 숫자 칸 + 오른쪽 주요 차트' 한 줄 아래에 나머지 차트를 두고, 보너스 과제는 맨 아래에 둔다.
 - 긴 설명 문장 대신 짧은 이름표와 숫자. 판정은 글자(배지)로만 보여 주고 색 띠 · 동그라미 아이콘은 쓰지 않는다.
 - 스타일(validation_ui.css)은 모두 .mv 아래에만 걸려서 고객 심사 · XAI 분석 화면에는 영향이 없다.
 - 토글 · 팝업 · 그래프는 validation_ui.js 가 브라우저에서 그린다. 그래프 값은 화면 코드가 API 응답으로 만든 data 로만 넘긴다.
@@ -42,7 +42,7 @@ def pass_badge(ok, yes="통과", no="미달"):
 
 
 def pill(text, kind="gray"):
-    """추가 과제(드리프트 · Two-way) 표 안의 작은 등급 표시."""
+    """보너스 과제(드리프트 · Two-way) 표 안의 작은 등급 표시."""
     return f'<span class="pill {kind}">{esc(text)}</span>'
 
 
@@ -78,8 +78,20 @@ def legend(items):
 
 
 def section(title):
-    """추가 과제 묶음 제목."""
+    """작은 묶음 제목."""
     return f'<div class="sec">{esc(title)}</div>'
+
+
+def fold(title, body, opened=False):
+    """접기 · 펼치기 묶음. 처음에는 접혀 있고, 제목 줄을 누르면 펼쳐진다 (<details>, 다시 그리기 없음)."""
+    return (f'<details class="bonus"{" open" if opened else ""}>'
+            f'<summary><span class="bt">{esc(title)}</span><span class="bh"></span></summary>'
+            f'<div class="bonus-body">{body}</div></details>')
+
+
+def bonus(title, body, opened=False):
+    """보너스 과제 묶음 (제목 앞에 '보너스 과제 · ')."""
+    return fold(f"보너스 과제 · {title}", body, opened)
 
 
 def tabs(group, items, active, cls="seg"):

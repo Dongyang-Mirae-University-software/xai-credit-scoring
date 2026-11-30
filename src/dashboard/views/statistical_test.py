@@ -1,8 +1,8 @@
 """통계 검증 페이지 (#182 모델 검증 2안, 시안 mock/val2.html)
 
 대표 숫자 칸(검증 1 · 최종 피처 구성 AUC − 전통 모델 AUC) + 그룹별 평균 AUC · 95% 신뢰구간과 Tukey HSD 표(검증 1 / 2 토글)
-→ ANOVA 결과표 → 추가 과제(고객 유형 × 모델 구성, Two-way ANOVA).
-데이터: GET /anova, 최종 모델 강조는 GET /health 의 model_version. 추가 과제는 GET /anova/two-way.
+→ ANOVA 결과표 → 보너스 과제(고객 유형 × 모델 구성, Two-way ANOVA).
+데이터: GET /anova, 최종 모델 강조는 GET /health 의 model_version. 보너스 과제는 GET /anova/two-way.
 """
 import math
 
@@ -161,7 +161,7 @@ def _anova_table(anova):
 
 
 # ---------------------------------------------------------------------------
-# 추가 과제 도우미
+# 보너스 과제 도우미
 # ---------------------------------------------------------------------------
 def _did_bigger(two):
     did = (two.get("paired_checks") or {}).get("interaction_did") or {}
@@ -169,7 +169,7 @@ def _did_bigger(two):
 
 
 # ---------------------------------------------------------------------------
-# 추가 과제: 고객 유형 × 모델 구성 (Two-way)
+# 보너스 과제: 고객 유형 × 모델 구성 (Two-way)
 # ---------------------------------------------------------------------------
 def _two_way_panel(two):
     if isinstance(two, str):   # 오류 · 준비 안 됨 안내 HTML
@@ -274,8 +274,8 @@ def _main():
     body = (V.head(TITLE, f"{cv_text} · α = {alpha:g}")
             + f'<div class="hero">{_hero_num(anova, final_data)}{ci_card}</div>'
             + _anova_table(anova)
-            + V.section("추가 과제 · 고객 유형 × 모델 구성 (Two-way ANOVA)")
-            + f'<div class="row2" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">{two_body}</div>')
+            + V.bonus("고객 유형 × 모델 구성 (Two-way ANOVA)",
+                      f'<div class="row2" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">{two_body}</div>'))
     V.render("mv-stat", body, {"charts": charts})
 
 

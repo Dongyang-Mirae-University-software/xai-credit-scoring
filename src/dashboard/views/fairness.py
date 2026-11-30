@@ -22,10 +22,11 @@ DATASET_LABEL = "테스트셋"  # 백엔드 main_step4.py 는 Test 데이터로 
 DEFAULT_CRITERIA = {"di_min": 0.8, "di_max": 1.25, "eo_max": 0.1}
 ATTRIBUTES = [("gender", "성별"), ("age_group", "연령대")]
 GENDER_LABELS = {"male": "남성", "female": "여성"}
-METHOD_LABELS = {"threshold_adjustment": ("집단별 기준선 조정", "Threshold Adjustment"),
-                 "reweighting": ("학습 가중치 조정", "Reweighting")}
-LIMITS = {"threshold_adjustment": [("심사 시점에 성별 · 연령대 사용", "실제 금융에서는 학습 단계 보정(Reweighting)이 더 적합"),
-                                   ("성별은 시뮬레이터로 만든 값", "원본 데이터(Give Me Some Credit)에는 성별 없음")]}
+# 보정 방법 카드 제목: 대출 심사 담당자가 읽기 쉬운 말 (PR #185 리뷰 4번)
+METHOD_TITLES = {"threshold_adjustment": "집단마다 승인 기준 따로 정하기",
+                 "reweighting": "학습할 때 집단별 가중치 조정하기"}
+LIMITS = {"threshold_adjustment": [("심사할 때 성별 · 연령대를 봐야 해요", "실제 대출 심사에서는 쓰기 어려워요"),
+                                   ("성별은 실제 값이 아니에요", "원본 데이터에 성별이 없어 임의로 만들었어요")]}
 
 
 def _group_label(group):
@@ -185,28 +186,28 @@ def _eo_compare(before, after, criteria):
 # 보정 방법
 # ---------------------------------------------------------------------------
 def _method(mitigation):
+    """보정 방법: 처음에는 접혀 있고(한 화면에 담기), 펼치면 쉬운 말로 보여 준다 (PR #185 리뷰 4번)."""
     method = mitigation.get("method", "")
-    kr, en = METHOD_LABELS.get(method, (method, method))
-    fit = {"validation": "Validation", "train": "Train"}.get(mitigation.get("threshold_fit_on"),
-                                                             mitigation.get("threshold_fit_on"))
-    parts = [f"기준선 = {fit} 데이터로 정함" if fit else None]
-    if mitigation.get("threshold") is not None:
-        parts.append(f"보정 전 기준 부도 확률 {mitigation['threshold']:.0%} 미만 승인")
-    if mitigation.get("target_approval_rate") is not None:
-        parts.append(f"목표 승인율 {mitigation['target_approval_rate']:.1%}")
-    desc = " · ".join(p for p in parts if p)
+    title = METHOD_TITLES.get(method, method)
+    thr, target = mitigation.get("threshold"), mitigation.get("target_approval_rate")
+    parts = []
+    if thr is not None:
+        parts.append(f"보정 전에는 모든 고객을 부도 확률 {thr:.0%} 미만이면 승인했어요.")
+    if target is not None:
+        parts.append(f"보정 후에는 집단마다 기준을 따로 정해 승인율을 {target:.1%}로 맞췄어요."
+                     if method == "threshold_adjustment" else f"보정 후 승인율은 {target:.1%}예요.")
     gt = mitigation.get("group_thresholds") or {}
     ages = sorted({k.split("|")[1] for k in gt if "|" in k}, key=lambda s: int(s.rstrip("+").split("-")[0]))
     cells = "".join(f'<div>{GENDER_LABELS.get(g, g)} {V.esc(_group_label(a))}<b>{gt[f"{g}|{a}"] * 100:.1f}%</b></div>'
                     for g in ("male", "female") for a in ages if f"{g}|{a}" in gt)
-    body = ""
+    body = f'<p class="ds" style="margin:0 0 14px">{V.esc(" ".join(parts))}</p>' if parts else ""
     if cells:
-        body += f'<div class="k" style="margin-bottom:8px">집단별 승인 기준선 (부도 확률이 이 값보다 낮으면 승인)</div><div class="thr">{cells}</div>'
+        body += f'<div class="k" style="margin-bottom:8px">집단별 승인 기준 · 부도 확률이 이 값보다 낮으면 승인</div><div class="thr">{cells}</div>'
     limits = "".join(f'<div class="kv"><span>{V.esc(t)}</span><b style="font-weight:500">{V.esc(d)}</b></div>'
                      for t, d in LIMITS.get(method, []))
     if limits:
         body += f'<div class="k" style="margin:16px 0 2px">한계</div>{limits}'
-    return V.card(f"보정 방법 · {kr} ({en})" if kr != en else f"보정 방법 · {kr}", V.esc(desc), body)
+    return V.fold(f"보정 방법 · {title}", f'<div class="card">{body}</div>')
 
 
 # ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 """모델 성능 페이지 (#182 모델 검증 2안, 시안 mock/val2.html)
 
-대표 숫자 칸(Test Set AUC-ROC) + ROC · PR 곡선 → 목표 4칸 → 혼동행렬 · 한눈에 → 추가 과제(A/B 테스트, 데이터 변화 감지).
-데이터: GET /metrics. 추가 과제는 GET /ab-test (보너스 5), GET /drift (보너스 4). API 가 아직 없으면 그 자리에 안내만 둔다.
+대표 숫자 칸(Test Set AUC-ROC) + ROC · PR 곡선 → 목표 4칸 → 혼동행렬 · 한눈에 → 보너스 과제(A/B 테스트, 데이터 변화 감지).
+데이터: GET /metrics. 보너스 과제는 GET /ab-test (보너스 5), GET /drift (보너스 4). API 가 아직 없으면 그 자리에 안내만 둔다.
 기준 모델(Logistic Regression) 곡선은 /metrics 의 baseline 이 있을 때만 그린다.
 """
 import re
@@ -164,7 +164,7 @@ def _confusion_row(m):
 
 
 # ---------------------------------------------------------------------------
-# 추가 과제: 기존 CB 모델과 비교 (A/B 테스트 시뮬레이션)
+# 보너스 과제: 기존 CB 모델과 비교 (A/B 테스트 시뮬레이션)
 # ---------------------------------------------------------------------------
 def _chg(diff_pp, better_low, digits, show_zero=False):
     """%p 변화. 좋아지면 초록, 나빠지면 빨강. 반올림해 0 이면 회색(또는 숨김)."""
@@ -255,7 +255,7 @@ def _tab_ab():
 
 
 # ---------------------------------------------------------------------------
-# 추가 과제: 데이터 변화 감지 (PSI · CSI)
+# 보너스 과제: 데이터 변화 감지 (PSI · CSI)
 # ---------------------------------------------------------------------------
 def _scenario_title(key, s, index):
     raw = s.get("name") or s.get("description") or key
@@ -384,14 +384,8 @@ def _tab_drift():
     th = {"stable": 0.1, "caution": 0.25, **(data.get("thresholds") or {})}
     tip = (f"PSI: 모델 점수 분포 변화. CSI: 입력 칸 하나하나의 분포 변화. {th['stable']:g} 미만 안정, "
            f"{th['stable']:g}~{th['caution']:g} 주의, {th['caution']:g} 이상 경고. 기준은 학습(Train) 데이터예요.")
-    cards, missed = _drift_cards(data)
+    cards, _missed = _drift_cards(data)
     n_sc = len(data.get("scenarios") or {})
-    # 읽는 법: 짧은 이름표 + 값 (#182 공통 원칙)
-    guide = [("PSI", "모델 점수(부도 확률) 분포 변화"), ("CSI", "입력 정보별 분포 변화"),
-             ("점수 PSI 안정 + CSI 경고", "그 정보의 수집 방식 변경 여부 먼저 확인")]
-    if missed:
-        guide.append((f"고객 구성 변화 ({'·'.join(missed)})", "PSI·CSI 모두 놓침 → 세그먼트 비율 함께 확인"))
-    summary = "".join(f'<div class="kv"><span>{V.esc(k)}</span><b>{V.esc(v)}</b></div>' for k, v in guide)
     legend = (f'<span><i style="background:var(--ok)"></i>{th["stable"]:g} 미만 안정</span>'
               f'<span><i style="background:var(--mid)"></i>{th["stable"]:g}~{th["caution"]:g} 주의</span>'
               f'<span><i style="background:var(--fail)"></i>{th["caution"]:g} 이상 경고</span>')
@@ -404,7 +398,6 @@ def _tab_drift():
             f'<button class="linkbtn" data-open="mDrift">입력 정보 {len((next(iter((data.get("scenarios") or {}).values()), {}).get("csi") or {}))}개 전체 표 보기 (PSI · CSI)</button>'
             f'<button class="linkbtn" data-open="mBins">가장 많이 바뀐 구간 보기</button>'
             f'<span class="legend" style="margin-left:auto">{legend}</span></div></div>'
-            + V.card("읽는 법", "", summary)
             + V.modal("mDrift", f"시나리오별 PSI · CSI (입력 정보 {len((next(iter((data.get('scenarios') or {}).values()), {}).get('csi') or {}))}개)",
                       V.esc(sub_full), _drift_table(data))
             + V.modal("mBins", "가장 많이 바뀐 구간", "경고·주의가 나온 입력 정보에서 학습 데이터 대비 비율이 가장 크게 바뀐 구간이에요.",
@@ -435,8 +428,8 @@ def _main():
             + f'<div class="hero">{_hero_num(metrics, t, ok)}{curves}</div>'
             + _tiles(metrics, t, ok)
             + _confusion_row(metrics)
-            + V.section("추가 과제 · 기존 모델과 비교 (A/B 테스트)") + _tab_ab()
-            + V.section("추가 과제 · 데이터 변화 감지 (PSI · CSI)") + _tab_drift())
+            + V.bonus("기존 모델과 비교 (A/B 테스트)", _tab_ab())
+            + V.bonus("데이터 변화 감지 (PSI · CSI)", _tab_drift()))
     V.render("mv-perf", body, {"charts": charts})
 
 

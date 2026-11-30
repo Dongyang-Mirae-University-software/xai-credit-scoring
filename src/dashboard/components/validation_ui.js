@@ -155,7 +155,7 @@
       });
     },
 
-    /* Two-way 교호작용 (추가 과제). o: {lo, hi, step, configs:[이름], series:[{name, means, err, color, dash, label, labelColor}]} */
+    /* Two-way 교호작용 (보너스 과제). o: {lo, hi, step, configs:[이름], series:[{name, means, err, color, dash, label, labelColor}]} */
     tw(el, o) {
       const {s, w, h} = svgBox(el), m = {l: 46, r: 130, t: 16, b: 34}, lo = o.lo, hi = o.hi;
       const Y = v => m.t + (hi - v) / (hi - lo) * (h - m.t - m.b);
@@ -207,6 +207,8 @@
       if (close) { close.closest('.modal').classList.remove('on'); return; }
       if (e.target.classList.contains('modal')) e.target.classList.remove('on');
     });
+    // 보너스 과제를 펼치면 그 안의 차트를 그린다 (접혀 있을 때는 drawVisible 이 건너뜀)
+    root.addEventListener('toggle', e => { if (e.target.classList.contains('bonus')) redraw(); }, true);
     if (window.ResizeObserver) {
       let t;
       new ResizeObserver(() => { clearTimeout(t); t = setTimeout(redraw, 60); }).observe(root);
