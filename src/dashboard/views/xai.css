@@ -1645,3 +1645,15 @@ div[role="dialog"]:has(.xai-find-sub) [data-testid="stFormSubmitButton"] button 
 /* 모델이 중요하게 보는 정보: 대안 데이터 비중은 오른쪽 칸 위 (예전 '읽는 법' 자리) */
 .xai-sum-grid aside .bs2-share { flex: none; padding: 18px 20px; border-radius: 12px; background: var(--fill); }
 .xai-sum-grid aside .bs2-share > span { flex-wrap: wrap; }
+
+/* SHAP Summary Plot 원본 이미지 (이슈 #190): 위 차트와 같은 내용이라 접어 둔다. 제목 줄을 누르면 펼쳐진다 */
+.xai-card.xai-png { margin-top: 16px; padding: 18px 28px; }
+.xai-png > summary { display: flex; align-items: baseline; gap: 12px; cursor: pointer; list-style: none; }
+.xai-png > summary::-webkit-details-marker { display: none; }
+.xai-png > summary b { flex: none; white-space: nowrap; font-size: 17px; font-weight: 700; color: var(--ink); }
+.xai-png > summary span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 14px; color: var(--ink-3); }
+.xai-png > summary em { flex: none; white-space: nowrap; font-style: normal; font-size: 14px; color: var(--ink-2); }
+.xai-png > summary em::after { content: "펼치기 ▾"; }
+.xai-png[open] > summary em::after { content: "접기 ▴"; }
+.xai-png img { display: block; width: 100%; max-width: 900px; height: auto; margin: 16px auto 0; }

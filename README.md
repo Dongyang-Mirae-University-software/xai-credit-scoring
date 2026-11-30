@@ -397,6 +397,7 @@ docker compose up --build     # .env 없이도 뜬다. 처음 한 번은 이미�
 
 - 최종 모델·스케일러는 `models/`에 들어 있어서 clone 직후 바로 `/predict`·`/explain`이 동작합니다.
 - `/metrics`·`/fairness`·`/anova`·`/explain/summary`는 `outputs/`의 검증 결과 JSON을 돌려줍니다. 최종 모델로 만든 결과 JSON 6개가 저장소에 들어 있어서 clone 직후에도 실제 숫자가 나옵니다. 파일이 없으면 내장 예시(`src/api/examples/`)를 돌려주며, `GET /health`의 `reports`에서 어느 쪽인지 확인할 수 있습니다.
+- `/explain/summary/image`는 파이프라인(main_step3)이 만든 SHAP Summary Plot 원본 PNG를 돌려줍니다 (과제 노션 'SHAP Summary Plot 이미지'). 이 그림도 저장소에 들어 있고, 대시보드 XAI 분석의 '모델이 중요하게 보는 정보' 아래 접힌 칸에서 볼 수 있습니다.
 - MLflow 기록은 `mlflow-seed`(일회성 서비스)가 `up`할 때마다 `models/model_metadata.json`을 읽어 채웁니다. **실제 학습 run이 아니라 기록을 옮긴 것**이며(tag `source=model_metadata`), 팀 서버(`mlflow.gosky.kr`)의 진짜 학습 기록과는 별개입니다. 재학습해서 메타데이터가 바뀌면 다음 `up`에서 자동으로 갱신됩니다.
 - 로컬 compose MLflow 에도 `xai-credit-model` Staging 으로 등록 (#165): 최종 run 에 `models/`의 모델·스케일러 파일을 올리고 버전 1을 Staging(alias `staging`)으로 둡니다. 다시 `up`해도 버전이 쌓이지 않고, 직접 등록한 같은 이름의 모델이 있으면 건드리지 않고 멈춥니다.
 - 모델을 다시 학습했다면 결과 JSON도 아래 `main_step3~5`로 다시 만들어 함께 커밋합니다.

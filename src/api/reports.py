@@ -18,6 +18,7 @@ EXAMPLES_DIR = Path(__file__).parent / 'examples'
 PATHS = {
     'metrics': f'evaluation/metrics_{MODEL_VERSION}.json',       # main_step3
     'shap_summary': 'evaluation/shap_summary.json',              # main_step3
+    'shap_summary_image': f'evaluation/shap/summary_{MODEL_VERSION}.png',  # main_step3, PNG (이슈 #190)
     'reference_values': 'evaluation/reference_values.json',      # main_step3 (거절 사유 '동일 연령대 평균')
     'fairness': 'fairness/fairness.json',                        # main_step4
     'fairness_mitigation': 'fairness/fairness_mitigation.json',  # main_step4

@@ -893,6 +893,7 @@ main_step3\~5 ──▶ outputs/ (검증 결과 JSON)    ──▶   (/predict �
 | XAI 분석 | `POST /explain` | 거절 사유 Top 5(문장 포함), 칸별 SHAP 값 | SHAP 즉시 계산 |
 | XAI 분석 | `POST /counterfactual` (추가) | 거절 고객이 승인되려면 바꿀 칸과 값(여러 칸 함께 / 한 칸만), 바꾼 뒤 부도 확률 · 신용점수 (7.7, PR #147) | 최종 모델 즉시 계산 |
 | XAI 분석 | `GET /explain/summary` (추가) | 전역 중요도 상위 칸 | `shap_summary.json` |
+| XAI 분석 | `GET /explain/summary/image` (추가) | SHAP Summary Plot 원본 이미지 (접어 둔 칸) | `shap/summary_<모델 버전>.png` |
 | 공정성 | `GET /fairness` | DI Ratio, TPR · FPR 차이, 집단별 승인율 | `fairness.json` |
 | 공정성 | `GET /fairness/mitigation` | 완화 전 · 후 비교 | `fairness_mitigation.json` |
 | 모델 성능 | `GET /metrics` | AUC, KS, Precision, Recall, F1, 혼동행렬, ROC · PR 곡선 | `metrics_<모델>.json` |
@@ -929,7 +930,7 @@ main_step3\~5 ──▶ outputs/ (검증 결과 JSON)    ──▶   (/predict �
 | 페이지 | 과제 노션 「필수 구성 요소」 | 구현 | 쓰는 API |
 |---|---|---|---|
 | 고객 심사 | 입력 폼(나이, 소득, 부채비율 등), 승인/거절 결과, 신용 점수, 리스크 등급 | 입력 15칸, 승인/거절, 점수 막대와 등급 눈금, 씬파일러 표시 (완료) | `/predict` |
-| XAI 분석 | SHAP Summary Plot 이미지, 개별 고객 Waterfall Plot, 거절 사유 Top 5 텍스트 | 전역 중요도(금융 · 대안 색 구분), 심사한 고객의 Waterfall, 거절 사유 카드 5개 (완료) | `/explain`, `/explain/summary` |
+| XAI 분석 | SHAP Summary Plot 이미지, 개별 고객 Waterfall Plot, 거절 사유 Top 5 텍스트 | 전역 중요도(금융 · 대안 색 구분)와 파이프라인이 만든 SHAP Summary Plot 원본 이미지, 심사한 고객의 Waterfall, 거절 사유 카드 5개 (완료) | `/explain`, `/explain/summary`, `/explain/summary/image` |
 | 공정성 | 집단별 승인율 막대 차트, DI Ratio 수치, Mitigation 전/후 비교 차트 | 집단별 승인율 막대, DI Ratio(API 기준, 8장과 같은 값. 연령대 1.254) · Equalized Odds 수치와 통과 표시, 완화 전/후 비교 표와 차트 (완료, #119 · PR #130) | `/fairness`, `/fairness/mitigation` |
 | 모델 성능 | ROC Curve, Precision-Recall Curve, 혼동행렬 히트맵 | 지표 카드(AUC · KS · PSI 통과 표시), ROC · PR 곡선, 혼동행렬, 후보 모델 비교, 씬파일러 AUC 향상 (완료) | `/metrics`, `/metrics/comparison` |
 | 통계 검증 | ANOVA 검증 결과 테이블 (F값, p값, η²), Tukey HSD 결과 | 검증 1 · 2의 F · p · η² 표, Tukey HSD 쌍별 비교 표 (완료) | `/anova` |
