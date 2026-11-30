@@ -71,7 +71,7 @@ def _approval_score(result):
 
 
 def _grade_range(grade, scale, low, high):
-    """등급의 점수 구간 (예: E → (300, 462)). grade_scale 이 없거나 등급이 없으면 None."""
+    """등급의 점수 구간 (예: E → (0, 438)). grade_scale 이 없거나 등급이 없으면 None."""
     lower = low
     for g, upper in scale or ():
         if g == grade:
@@ -109,9 +109,9 @@ def _text(x, y, label, size=15, weight=700, color=INK_3):
 
 def _gauge(score, grade, approval_score):
     """반원 계기판: 등급 구간 색(구간은 API /health 의 grade_scale), 승인 기준 점선, 바늘 = 신용 점수.
-    구간 이름은 양 끝 등급과 가운데 묶음(예: E · D~B · A)만 적는다 (가운데 구간이 20점 안팎으로 좁다)."""
+    구간 이름은 양 끝 등급과 가운데 묶음(예: E · D~B · A)만 적는다 (가운데 구간이 45~60점으로 좁다)."""
     health = _health()
-    scale, (low, high) = health.get("grade_scale") or [], health.get("score_range") or (300, 850)
+    scale, (low, high) = health.get("grade_scale") or [], health.get("score_range") or (0, 1000)
     r, (cx, cy) = GAUGE_R, GAUGE_C
     bounds, lower = [], low
     for g, upper in scale:
@@ -155,7 +155,7 @@ def _decision_html(result, explain):
     tone = "ok" if approved else "fail"
     grade, score, prob = result["risk_grade"], result["credit_score"], result["default_probability"]
     health = _health()
-    low, high = health.get("score_range") or (300, 850)
+    low, high = health.get("score_range") or (0, 1000)
     cut = _approval_score(result)
 
     gap = ""

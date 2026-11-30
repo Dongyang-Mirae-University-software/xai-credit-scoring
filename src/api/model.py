@@ -22,9 +22,10 @@ MODEL_STAGE = os.getenv('MODEL_STAGE', 'Staging')
 MODEL_VERSION = MODEL_PATH.stem
 
 # PDO 스코어카드 (이슈 #157): Score = Offset + Factor·ln(good:bad odds), Factor = PDO/ln2, Offset = 기준점수 − Factor·ln(기준 odds)
-# 600점 @ 50:1, PDO 20 은 스코어카드 교과서에서 흔히 쓰는 관례 값이다 (기관마다 다름). 20점 오를 때마다 odds 가 2배
-SCORE_BASE, SCORE_BASE_ODDS, SCORE_PDO = 600, 50, 20
-SCORE_MIN, SCORE_MAX = 300, 850
+# 범위는 과제 노션 「2. 최종 결과물」의 신용 점수(0-1000)를 따른다 (이슈 #188). 국내 CB 신용점수도 1~1000점 체계다.
+# 500점 @ 1:1 (부도 확률 50% = 승인 기준), PDO 50: 50점 오를 때마다 odds 가 2배. 0 · 1000 에 걸리는 건 p < 0.1% · > 99.9% 뿐
+SCORE_BASE, SCORE_BASE_ODDS, SCORE_PDO = 500, 1, 50
+SCORE_MIN, SCORE_MAX = 0, 1000
 SCORE_FACTOR = SCORE_PDO / math.log(2)
 SCORE_OFFSET = SCORE_BASE - SCORE_FACTOR * math.log(SCORE_BASE_ODDS)
 SCORE_METHOD = f'pdo-{SCORE_BASE}-{SCORE_BASE_ODDS}-{SCORE_PDO}'
@@ -32,7 +33,7 @@ SCORE_METHOD = f'pdo-{SCORE_BASE}-{SCORE_BASE_ODDS}-{SCORE_PDO}'
 # 등급 구간 (등급, 상한): 점수가 상한 미만이면 그 등급. API·대시보드(/health 로 받음)가 이 값 하나를 쓴다.
 # 이전 부도확률 경계 0.7·0.5·0.35·0.2 를 새 점수식에 넣은 값 (Test 데이터로 정하지 않음, 승인 여부 · 등급 뜻 유지).
 #           모델 확률을 보정하면 다시 정할 것
-GRADE_SCALE = [('E', 463), ('D', 487), ('C', 505), ('B', 527), ('A', SCORE_MAX + 1)]
+GRADE_SCALE = [('E', 439), ('D', 500), ('C', 545), ('B', 600), ('A', SCORE_MAX + 1)]
 
 
 def ready():
