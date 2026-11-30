@@ -438,6 +438,18 @@ python main_step6.py   # 검증 결과 요약(쉬운 영어) → outputs/mlflow_
 pytest
 ```
 
+### 5. 실험 리포트 PDF 다시 만들기
+
+`docs/report_draft.md`를 고친 뒤 제출용 `docs/experiment_report.pdf`(A4)를 다시 만듭니다 (#192).
+
+```bash
+python scripts/build_report.py              # docs/report_draft.md → docs/experiment_report.pdf
+python scripts/build_report.py --html-only  # PDF 없이 HTML 미리보기 (docs/experiment_report.html, 커밋하지 않음)
+```
+
+- 그림(`notebooks/figures/` 등)은 HTML 안에 넣고, 브라우저(Edge · Chrome)의 headless 인쇄로 PDF를 만듭니다. 못 찾은 그림이 있으면 이름을 알려 주고 종료 코드 2로 끝납니다.
+- 글꼴이 맑은 고딕이라 **Windows의 Edge**로 만들어야 제출본과 같은 모양입니다. WSL에서 실행해도 Windows Edge를 찾아 씁니다. 다른 브라우저는 `--browser <실행 파일>`로 정합니다.
+
 ## 디렉토리 구조
 
 ```

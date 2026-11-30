@@ -41,5 +41,9 @@ outputs/**
 !outputs/evaluation/ab_test/ab_test.json
 data/screenings.db
 
+# 리포트 PDF 만들 때 생기는 파일 (scripts/build_report.py, 이슈 #192): HTML 미리보기 · 인쇄 중 임시 파일
+docs/experiment_report.html
+docs/.experiment_report.print.*
+
 # 과제 원문 (이슈 #101, PR #113): 저장소에서 추적 해제. 원문은 노션에 있다
 프로젝트 주제.txt

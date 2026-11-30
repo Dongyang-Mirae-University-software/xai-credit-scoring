@@ -39,3 +39,4 @@ python-dotenv==1.2.4
 requests==2.34.2
 plotly==7.1.0
 ucimlrepo==0.0.7
+markdown-it-py==3.0.0  # scripts/build_report.py: 실험 리포트 마크다운 → PDF (이슈 #192)
