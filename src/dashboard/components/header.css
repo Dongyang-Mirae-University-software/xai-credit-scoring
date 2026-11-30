@@ -8,11 +8,16 @@ section[data-testid="stSidebar"] .stElementContainer:has(.hdr) { position: stati
   background: #FFFFFF; color: #191F28; border-bottom: 1px solid #F2F4F6;
   font-family: var(--font);
 }
-.hdr-brand { display: flex; align-items: center; gap: 12px; }
-.hdr-brand img { display: block; }
-.hdr-brand div { display: flex; flex-direction: column; }
-.hdr-brand b { font-size: 17px; font-weight: 700; line-height: 1.3; color: #191F28; letter-spacing: -0.01em; }
-.hdr-brand span { font-size: 12px; line-height: 1.3; color: #8B95A1; }
+/* A안: CI 34px + '남궁은행'(남색 굵게) | '대안신용평가 심사 시스템'(회색 보통) */
+.hdr-brand { display: flex; align-items: center; gap: 10px; }
+.hdr-brand img { display: block; width: 34px; height: 34px; object-fit: contain; }
+.hdr-brand b { font-size: 18px; font-weight: 700; line-height: 1; color: #183062; letter-spacing: -0.01em; }
+.hdr-sep { display: block; width: 1px; height: 16px; margin: 0 4px; background: #D1D6DB; }
+.hdr-brand span { font-size: 15px; font-weight: 400; line-height: 1; color: #6B7684; }
+.hdr-edu {
+  padding: 5px 12px; border-radius: 999px;
+  background: #F2F4F6; color: #4E5968; font-size: 12px; font-weight: 600; line-height: 1.2;
+}
 
 /* 로고 영역 전체가 '처음 화면으로' 버튼 (투명 버튼을 겹친다) */
 section[data-testid="stSidebar"] .st-key-hdr-home {
