@@ -17,6 +17,7 @@ import config
 
 NO_DATA = {"example", "missing"}
 _health_cache = {"at": 0.0, "data": None}
+_image_cache = {"at": 0.0, "data": None}
 
 # API 호출 로그 (Streamlit 은 서버에서 API 를 부르므로 브라우저 네트워크 탭에 안 보인다 → 터미널에 찍는다)
 #   API_LOG=1    → POST /predict 200 (85ms)
@@ -123,6 +124,25 @@ def shap_summary():
     형식: {"model": str, "n_samples": int, "shap_space": str, "features": [{feature, mean_abs_shap, group}]}
     """
     return _report("shap_summary", "/explain/summary")
+
+
+def shap_summary_image():
+    """
+    파이프라인이 만든 SHAP Summary Plot 원본 PNG (GET /explain/summary/image, 이슈 #190). 없으면(404) None.
+    대시보드는 outputs/ 파일을 직접 읽지 않고 API 로만 받는다. 이미지가 바뀌는 일은 드물어 잠깐 재사용한다.
+    """
+    if _image_cache["data"] is not None and time.monotonic() - _image_cache["at"] < config.HEALTH_CACHE_TTL * 10:
+        return _image_cache["data"]
+    path, started = "/explain/summary/image", time.perf_counter()
+    r = requests.get(f"{config.API_BASE_URL}{path}", timeout=config.API_TIMEOUT)
+    if config.API_LOG:
+        _log.info("GET %s %d (%dms, %d bytes)", path, r.status_code, (time.perf_counter() - started) * 1000,
+                  len(r.content))
+    if r.status_code == 404:
+        return None
+    r.raise_for_status()
+    _image_cache.update(data=r.content, at=time.monotonic())
+    return r.content
 
 
 def fairness():

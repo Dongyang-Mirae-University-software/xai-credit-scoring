@@ -14,7 +14,7 @@ def test_health_lists_report_sources():
     assert body['status'] in ('healthy', 'degraded')
     assert body['disclaimer']
     assert set(body['reports']) == {'metrics', 'shap_summary', 'reference_values', 'fairness', 'fairness_mitigation', 'anova', 'drift',
-                                    'two_way_anova', 'ab_test'}
+                                    'two_way_anova', 'ab_test', 'shap_summary_image'}
 
 
 @pytest.mark.parametrize('path, keys', [
@@ -127,6 +127,27 @@ def test_new_report_fields():
     assert 'evaluated_at' in client.get('/fairness').json()
     assert 'evaluated_at' in client.get('/fairness/mitigation').json()
     assert client.get('/anova').json()['source']['cv'] == {'n_splits': 5, 'n_repeats': 1}
+
+
+# ---------- SHAP Summary Plot 원본 이미지 (이슈 #190) ----------
+def test_shap_summary_image(tmp_path, monkeypatch):
+    png = b'\x89PNG\r\n\x1a\n' + b'0' * 16
+    target = tmp_path / reports.PATHS['shap_summary_image']
+    target.parent.mkdir(parents=True)
+    target.write_bytes(png)
+    monkeypatch.setattr(reports, 'OUTPUTS_DIR', tmp_path)
+    r = client.get('/explain/summary/image')
+    assert r.status_code == 200 and r.headers['content-type'] == 'image/png' and r.content == png
+
+
+def test_shap_summary_image_missing(tmp_path, monkeypatch):
+    monkeypatch.setattr(reports, 'OUTPUTS_DIR', tmp_path)
+    assert client.get('/explain/summary/image').status_code == 404
+
+
+def test_shap_summary_image_is_in_repo():
+    # docker-compose up 만으로 XAI 분석 탭에 보이도록 저장소에 둔다 (.gitignore 예외)
+    assert (reports.PROJECT_ROOT / 'outputs' / reports.PATHS['shap_summary_image']).exists()
 
 
 def test_income_is_won_outside_the_api():

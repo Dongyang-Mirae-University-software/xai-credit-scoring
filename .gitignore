@@ -27,6 +27,9 @@ models/val_selection_table.csv
 outputs/**
 !outputs/*/
 !outputs/evaluation/metrics_lightgbm_is_unbalance_integrated_v1.0.json
+# 예외: XAI 분석 탭의 SHAP Summary Plot 원본 이미지 (과제 노션 'SHAP Summary Plot 이미지', 이슈 #190)
+!outputs/evaluation/shap/
+!outputs/evaluation/shap/summary_lightgbm_is_unbalance_integrated_v1.0.png
 !outputs/evaluation/shap_summary.json
 !outputs/evaluation/reference_values.json
 !outputs/fairness/fairness.json

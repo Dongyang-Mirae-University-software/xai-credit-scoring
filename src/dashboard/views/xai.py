@@ -4,6 +4,7 @@
 기여도는 모두 '부도 위험' 기준: + 는 위험을 높였다, - 는 낮췄다.
 (POST /explain 의 rejection_reasons[].shap_contribution 은 승인 쪽 기준(음수)이라 부호를 뒤집어 보여 준다.)
 """
+import base64
 import hashlib
 import math
 import re
@@ -496,7 +497,23 @@ def _summary_tab(reason_features=frozenset()):
     if not summary:
         render_no_report("shap_summary")
         return
-    st.html(f'<div class="xai-card xai-bs-card">{_beeswarm(summary, set(reason_features))}</div>')
+    st.html(f'<div class="xai-card xai-bs-card">{_beeswarm(summary, set(reason_features))}</div>'
+            + _summary_image_html())
+
+
+def _summary_image_html():
+    """파이프라인 원본 SHAP Summary Plot 이미지 (과제 노션 'SHAP Summary Plot 이미지', 이슈 #190).
+    위 차트와 같은 내용이라 처음에는 접어 둔다. 이미지가 없거나 API 오류면 아무것도 그리지 않는다."""
+    try:
+        png = api_client.shap_summary_image()
+    except Exception:
+        return ""
+    if not png:
+        return ""
+    src = "data:image/png;base64," + base64.b64encode(png).decode()
+    return (f'<details class="xai-card xai-png"><summary><b>SHAP Summary Plot 원본 이미지</b>'
+            f'<span>파이프라인(main_step3)이 만든 PNG · 상위 15개 변수</span><em></em></summary>'
+            f'<img src="{src}" alt="SHAP Summary Plot: 변수별 SHAP 값 분포, 점 색은 변수 값(빨강 높음 · 파랑 낮음)"></details>')
 
 
 # ---------------------------------------------------------------------------
