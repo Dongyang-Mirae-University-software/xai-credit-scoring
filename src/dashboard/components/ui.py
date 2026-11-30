@@ -84,8 +84,9 @@ def term(main, tech):
     return f'{escape(main)}<small class="ui-term">{escape(tech)}</small>'
 
 
-def copy_button(label, text, height=36):
-    """누르면 text 를 클립보드에 복사하는 버튼. st.html 은 스크립트를 지우므로 components.html(iframe)로 그린다."""
+def copy_button(label, text, height=36, cls=""):
+    """누르면 text 를 클립보드에 복사하는 버튼. st.html 은 스크립트를 지우므로 components.html(iframe)로 그린다.
+    cls="lg" 는 44px 큰 버튼 (심사 결과 머리)."""
     import json
     from pathlib import Path
 
@@ -93,5 +94,5 @@ def copy_button(label, text, height=36):
 
     template = Path(__file__).with_name("copy_button.html").read_text(encoding="utf-8")
     html = (template.replace("{{LABEL_HTML}}", escape(label)).replace("{{LABEL_JSON}}", json.dumps(label))
-            .replace("{{TEXT_JSON}}", json.dumps(text)))
+            .replace("{{TEXT_JSON}}", json.dumps(text)).replace("{{CLASS}}", cls))
     components.html(html, height=height)
