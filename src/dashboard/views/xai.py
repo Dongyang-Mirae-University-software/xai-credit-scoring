@@ -128,7 +128,7 @@ def _find_dialog():
             st.text_input("이름", key="xai_name", placeholder="홍길동", max_chars=identity.NAME_MAX)
             with st.container(key="xai-find-row", horizontal=True, vertical_alignment="bottom", gap="small"):
                 st.text_input("주민등록번호", key="xai_front", placeholder="앞 6자리", max_chars=6)
-                st.html('<span class="xai-find-dash">-</span>')
+                st.html('<span class="xai-find-dash" aria-hidden="true"></span>')
                 st.text_input("주민등록번호 뒷자리", key="xai_back", placeholder="뒤 7자리", max_chars=7,
                               type="password", label_visibility="hidden")
             submitted = st.form_submit_button("판단 근거 보기", key="xai-find-go", type="primary",
