@@ -144,7 +144,7 @@ class ScreeningRecord(BaseModel):
         "screening_id": "S0012", "screened_at": "2026-11-27T10:06:12+09:00", "customer_id": "C100001",
         "name": "최민은", "gender": "여성",
         "input": {**CUSTOMER_EXAMPLE, "customer_id": "C100001"},
-        "result": {"customer_id": "C100001", "credit_score": 75, "risk_grade": "E", "approval_status": "REJECTED",
+        "result": {"customer_id": "C100001", "credit_score": 319, "risk_grade": "E", "approval_status": "REJECTED",
                    "default_probability": 0.925, "approval_threshold": 0.5}}]})
 
     screening_id: str
@@ -157,9 +157,9 @@ class ScreeningRecord(BaseModel):
 
 
 PREDICT_EXAMPLE = {
-    "customer_id": "C-10482", "credit_score": 458, "risk_grade": "E", "approval_status": "REJECTED",
-    "default_probability": 0.7322, "is_thin_filer": False, "approval_threshold": 0.5, "approval_score": 487,
-    "score_method": "pdo-600-50-20",
+    "customer_id": "C-10482", "credit_score": 427, "risk_grade": "E", "approval_status": "REJECTED",
+    "default_probability": 0.7322, "is_thin_filer": False, "approval_threshold": 0.5, "approval_score": 500,
+    "score_method": "pdo-500-1-50",
     "model_version": "lightgbm_is_unbalance_integrated_v1.0", "timestamp": "2026-10-15T10:15:30+00:00",
     "disclaimer": DISCLAIMER,
 }
@@ -169,7 +169,7 @@ class PredictResponse(BaseModel):
     model_config = ConfigDict(json_schema_extra={'examples': [PREDICT_EXAMPLE]})
 
     customer_id: str
-    credit_score: int = Field(description='300~850, PDO 스코어카드: 모델 확률(보정 전) 기준 odds 50:1 이면 600점, 20점마다 odds 2배. 확률 보정은 다음 단계 (score_method)')
+    credit_score: int = Field(description='0~1000 (과제 노션 기준), PDO 스코어카드: 모델 확률(보정 전) 기준 부도 확률 50%(odds 1:1)이면 500점, 50점마다 odds 2배. 확률 보정은 다음 단계 (score_method)')
     risk_grade: str = Field(description='A·B 저위험 / C 중위험 / D·E 고위험')
     approval_status: str = Field(description='APPROVED | REJECTED')
     default_probability: float
@@ -433,9 +433,9 @@ class DriftResponse(BaseModel):
 class HealthResponse(BaseModel):
     model_config = ConfigDict(json_schema_extra={'examples': [{
         "status": "healthy", "model_ready": True, "model_version": "lightgbm_is_unbalance_integrated_v1.0",
-        "model_stage": "Staging", "test_auc": 0.984, "approval_threshold": 0.5, "approval_score": 487,
-        "score_method": "pdo-600-50-20", "score_range": [300, 850],
-        "grade_scale": [["E", 463], ["D", 487], ["C", 505], ["B", 527], ["A", 851]],
+        "model_stage": "Staging", "test_auc": 0.984, "approval_threshold": 0.5, "approval_score": 500,
+        "score_method": "pdo-500-1-50", "score_range": [0, 1000],
+        "grade_scale": [["E", 439], ["D", 500], ["C", 545], ["B", 600], ["A", 1001]],
         "reports": {"metrics": "example", "fairness": "outputs/fairness/fairness.json"},
         "timestamp": "2026-10-15T10:15:30+00:00"}]})
 

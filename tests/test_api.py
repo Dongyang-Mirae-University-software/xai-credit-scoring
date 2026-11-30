@@ -50,7 +50,7 @@ def test_predict_and_explain_with_real_model():
     assert p.status_code == 200, p.text
     body = p.json()
     assert model.SCORE_MIN <= body['credit_score'] <= model.SCORE_MAX and body['risk_grade'] in 'ABCDE'
-    assert body['risk_grade'] == model.risk_grade(body['credit_score']) and body['score_method'] == 'pdo-600-50-20'
+    assert body['risk_grade'] == model.risk_grade(body['credit_score']) and body['score_method'] == 'pdo-500-1-50'
     assert body['approval_status'] == ('APPROVED' if body['default_probability'] < body['approval_threshold'] else 'REJECTED')
 
     e = client.post('/explain', json=CUSTOMER_EXAMPLE)
@@ -69,23 +69,30 @@ def test_thin_filer_rule():
     assert model.is_thin_filer({k: v for k, v in CUSTOMER_EXAMPLE.items() if k != 'customer_id'}) is False
 
 
-# ---------- PDO 점수 (이슈 #157) ----------
+# ---------- PDO 점수 (이슈 #157, 범위 0~1000 은 이슈 #188) ----------
 def test_pdo_score_anchor_and_clipping():
-    assert model.credit_score(1 / 51) == 600  # 기준점: good:bad 50:1 → 600점
-    assert model.credit_score(1 / 101) - model.credit_score(1 / 51) in (19, 20, 21)  # odds 2배 → +PDO(20)점
+    assert (model.SCORE_MIN, model.SCORE_MAX) == (0, 1000)  # 과제 노션: 신용 점수(0-1000)
+    assert model.credit_score(0.5) == 500  # 기준점: good:bad 1:1 (부도 확률 50%) → 500점
+    assert model.credit_score(1 / 3) - model.credit_score(0.5) == 50  # odds 2배 → +PDO(50)점
+    assert model.credit_score(0.2) == 600 and model.credit_score(0.155) == 622
     assert (model.credit_score(0.0), model.credit_score(1.0)) == (model.SCORE_MAX, model.SCORE_MIN)
-    assert model.approval_score() == model.credit_score(model.APPROVAL_THRESHOLD) == 487
+    assert model.approval_score() == model.credit_score(model.APPROVAL_THRESHOLD) == 500
 
 
 def test_grade_boundaries():
-    assert [model.risk_grade(s) for s in (300, 462, 463, 486, 487, 504, 505, 526, 527, 850)] == \
+    assert [model.risk_grade(s) for s in (0, 438, 439, 499, 500, 544, 545, 599, 600, 1000)] == \
         ['E', 'E', 'D', 'D', 'C', 'C', 'B', 'B', 'A', 'A']
+
+
+def test_grade_boundaries_keep_probability_cuts():
+    # 등급 경계는 이전 부도 확률 경계 0.7 · 0.5 · 0.35 · 0.2 를 점수식에 넣은 값이다 (승인 여부 · 등급 뜻 유지)
+    assert [upper for _, upper in model.GRADE_SCALE[:-1]] == [model.credit_score(p) for p in (0.7, 0.5, 0.35, 0.2)]
 
 
 def test_health_sends_score_scale_for_dashboard():
     h = client.get('/health').json()
-    assert h['grade_scale'] == [list(g) for g in model.GRADE_SCALE] and h['score_range'] == [300, 850]
-    assert h['approval_score'] == 487 and h['score_method'] == model.SCORE_METHOD
+    assert h['grade_scale'] == [list(g) for g in model.GRADE_SCALE] and h['score_range'] == [0, 1000]
+    assert h['approval_score'] == 500 and h['score_method'] == model.SCORE_METHOD
 
 
 # ---------- 대시보드 시안용 추가 (이슈 #116) ----------

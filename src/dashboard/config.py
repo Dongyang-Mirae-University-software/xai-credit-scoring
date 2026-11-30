@@ -20,7 +20,7 @@ API_LOG_BODY_MAX = int(os.getenv("API_LOG_BODY_MAX", "600"))
 CB_LOADING_SECONDS = float(os.getenv("CB_LOADING_SECONDS", "7.2"))
 # 3/3 심사 실행 → 결과 사이 '심사를 진행하고 있어요' 연출의 최소 시간(초). 실제 심사(/predict + /explain)가 더 걸리면 그만큼 길어진다
 SCREENING_LOADING_SECONDS = float(os.getenv("SCREENING_LOADING_SECONDS", "3"))
-# 점수·등급 기준 (README '점수와 등급 기준'): PDO 스코어카드 300~850점. 등급 구간·점수 범위·승인 기준 점수는
+# 점수·등급 기준 (README '점수와 등급 기준'): PDO 스코어카드 0~1000점. 등급 구간·점수 범위·승인 기준 점수는
 # 여기 두지 않고 API(/health 의 grade_scale·score_range·approval_score, src/api/model.py)에서 받는다
 
 # ---- XAI 분석 화면 표시용 값 ----
