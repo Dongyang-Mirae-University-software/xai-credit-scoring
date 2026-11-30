@@ -421,7 +421,7 @@ def _share_head(features):
 
 
 def _beeswarm_head(summary):
-    """카드 머리 (토스식): '모델은 ○○과 ○○를 가장 많이 봐요' 큰 한 줄 + 대안 데이터 비중."""
+    """카드 머리 (토스식): '모델은 ○○과 ○○를 가장 많이 봐요' 큰 한 줄 (대안 데이터 비중은 오른쪽 칸)."""
     feats = sorted(summary.get("features", []), key=lambda x: x["mean_abs_shap"], reverse=True)
     names = [F.name(x["feature"]) for x in feats[:2]]
     if len(names) == 2:
@@ -431,8 +431,7 @@ def _beeswarm_head(summary):
     else:
         title = "모델이 중요하게 보는 정보"
     return (f'<div class="bs2-head"><div><h3>{escape(title)}</h3>'
-            f'<p>점 하나가 고객 한 명, 위에 있을수록 영향이 커요 · SHAP Summary Plot 상위 {SUMMARY_TOP}개</p></div>'
-            f'{_share_head(summary.get("features", []))}</div>')
+            f'<p>점 하나가 고객 한 명, 위에 있을수록 영향이 커요 · SHAP Summary Plot 상위 {SUMMARY_TOP}개</p></div></div>')
 
 
 def _beeswarm(summary, reason_features):
@@ -472,7 +471,9 @@ def _beeswarm(summary, reason_features):
     note = ("" if swarm else
             '<p class="xai-note warn">고객별 점 분포는 API(/explain/summary 의 beeswarm)가 추가되면 표시돼요. '
             "지금은 변수별 평균 영향 크기(|SHAP| 평균)를 띠로 보여줘요.</p>")
-    color_legend = ('<div class="bs-color">점 색은 그 고객의 변수 값이에요.<br>낮음<i></i>높음</div>' if swarm else "")
+    # 점 색 범례는 따로 설명하지 않고 축 줄의 '높을수록 위험↑' 열 아래에 '낮음 ━ 높음' 막대만 (빨강 = 값이 높음)
+    color_legend = ('<span class="bs-axis-color" aria-label="점 색: 파랑은 값이 낮음, 빨강은 높음">낮음<i></i>높음</span>'
+                    if swarm else "<span></span>")
     return f"""
     {_beeswarm_head(summary)}
     <div class="xai-sum-grid">
@@ -481,9 +482,9 @@ def _beeswarm(summary, reason_features):
         <div class="bs-axis"><span></span><span></span><span class="bs-axis-track">
           <em class="minus" style="right:calc({100 - pos(0):.2f}% + 44px)">← 위험 감소</em>
           <em class="zero" style="left:{pos(0):.2f}%">SHAP 값</em>
-          <em class="plus" style="left:calc({pos(0):.2f}% + 44px)">위험 증가 →</em></span><span></span></div>
+          <em class="plus" style="left:calc({pos(0):.2f}% + 44px)">위험 증가 →</em></span>{color_legend}</div>
       </div>
-      <aside>{note}{color_legend}</aside>
+      <aside>{_share_head(summary.get("features", []))}{note}</aside>
     </div>"""
 
 
