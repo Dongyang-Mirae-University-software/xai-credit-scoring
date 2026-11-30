@@ -9,11 +9,15 @@
 .scr-summary { margin: 4px 0 0; font-size: 15px; color: var(--ink-3); }
 .scr-summary b { font-weight: 700; color: var(--accent); }
 
-.st-key-scr-result-actions { width: auto !important; flex: 0 0 auto; justify-content: flex-end; align-items: center; }
+.st-key-scr-result-actions {
+  width: auto !important; flex: 0 0 auto; flex-wrap: nowrap; justify-content: flex-end; align-items: center;
+}
 .st-key-scr-result-actions .stElementContainer { width: auto !important; }
 [data-testid="stLayoutWrapper"]:has(> .st-key-scr-result-actions) { flex: 0 0 auto; width: auto !important; margin-left: auto; }
-.st-key-scr-copy { gap: 0; width: 112px !important; flex: 0 0 112px; }
-.st-key-scr-copy iframe { display: block; }
+/* 안내문 복사 (iframe): 감싼 칸이 남은 폭을 다 차지해 줄이 바뀌지 않게 버튼 폭에 고정 */
+.st-key-scr-result-actions > [data-testid="stLayoutWrapper"]:has(> .st-key-scr-copy) { flex: 0 0 116px; width: 116px !important; }
+.st-key-scr-copy { gap: 0; width: 116px !important; height: 44px; }
+.st-key-scr-copy .stElementContainer, .st-key-scr-copy iframe { display: block; width: 116px !important; height: 44px; }
 .st-key-scr-edit button {
   height: 44px; min-height: 44px; padding: 0 18px; border: 1px solid var(--border); border-radius: var(--radius-ctl);
   background: var(--card);
