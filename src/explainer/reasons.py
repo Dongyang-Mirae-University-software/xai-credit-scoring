@@ -19,6 +19,10 @@ from src.explainer.feature_names import korean_name, format_value
 
 DEFAULT_TOP_K = 5
 
+# 거절 사유 문장에서 빼는 칸 (#197). 나이는 공정성 검증의 보호 속성(연령대)이고 본인이 바꿀 수 없으며,
+# "동일 연령대 평균 나이" 와 비교하는 문장은 뜻이 맞지 않는다. SHAP 값 · Waterfall 에는 그대로 남는다.
+EXCLUDED_FROM_REASONS = ('age',)
+
 
 def age_group_of(age):
     """원본 보호 속성 연령대: 20-34 / 35-54 / 55+."""
@@ -98,7 +102,7 @@ def _sentence(feature, current, reference, contribution, group_label):
 
 
 def build_rejection_reasons(feature_values, shap_values, references=None, age=None,
-                            top_k=DEFAULT_TOP_K, only_negative=True):
+                            top_k=DEFAULT_TOP_K, only_negative=True, exclude=EXCLUDED_FROM_REASONS):
     """
     고객 한 명의 거절 사유를 만든다.
 
@@ -107,6 +111,7 @@ def build_rejection_reasons(feature_values, shap_values, references=None, age=No
     references:     reference_values() 결과. 없으면 평균 비교 없이 문장을 만든다.
     age:            고객 나이. 주면 같은 연령대 평균과 비교한다.
     only_negative:  True 면 승인에 불리한(기여도 < 0) 항목만 고른다.
+    exclude:        사유로 쓰지 않는 칸 (기본: 나이). 빠진 자리는 다음 순위 칸이 채운다.
     """
     group = age_group_of(age) if age is not None else None
     ref_table = {}
@@ -120,6 +125,8 @@ def build_rejection_reasons(feature_values, shap_values, references=None, age=No
 
     items = []
     for feature, value in shap_values.items():
+        if feature in exclude:
+            continue
         contribution = -float(value)  # 승인 쪽 기준
         if only_negative and contribution >= 0:
             continue

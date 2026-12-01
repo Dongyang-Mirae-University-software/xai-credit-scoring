@@ -57,6 +57,17 @@ def test_top5_sorted_and_only_unfavorable():
     assert [r['rank'] for r in reasons] == [1, 2, 3, 4, 5]
 
 
+def test_age_is_not_a_rejection_reason():
+    # #197: 나이는 SHAP 값이 커도 거절 사유에서 빠지고, 다음 순위 칸이 자리를 채운다
+    shap = {'age': 0.9, 'MonthlyIncome': 0.4, 'telecom_payment_rate': 0.3}
+    values = {'age': 45, 'MonthlyIncome': 3000, 'telecom_payment_rate': 0.7}
+    reasons = build_rejection_reasons(values, shap, age=45, top_k=2)
+    assert [r['feature'] for r in reasons] == ['MonthlyIncome', 'telecom_payment_rate']
+    assert all('나이' not in r['explanation'] for r in reasons)
+    # 필요하면 exclude=() 로 예전처럼 나이도 사유에 넣을 수 있다
+    assert build_rejection_reasons(values, shap, top_k=1, exclude=())[0]['feature'] == 'age'
+
+
 def test_reference_values_trims_extreme_values():
     # 정상 값 99개 + 극단값 1개(50,708): 단순 평균은 500을 넘지만 절사평균은 0.3 근처
     rows = [{'age': 40, 'RevolvingUtilizationOfUnsecuredLines': 0.3} for _ in range(99)]
