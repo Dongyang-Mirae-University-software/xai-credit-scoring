@@ -542,40 +542,42 @@ def _logo_img(filename):
     return f'<img src="data:{LOGO_MIME[path.suffix]};base64,{encoded}" alt="">'
 
 
-def _loading_row(state, label, detail, logos, badge):
+def _orbit_logo(logos, badge, seconds):
+    """동그라미 안 로고. 그 기관에 머무는 seconds 동안 흐리게 나타났다가 흐리게 사라진다.
+    로고가 여럿인 기관(통신사 · 카드사)은 seconds 를 나눠 로고끼리 차례로 흐려지며 바뀐다."""
     if len(logos) == 1:
-        artwork = _logo_img(logos[0])
-        # NICE 로고는 가로로 긴 글자 로고라 칸 안 82 × 15px 에 맞춘다 (#181)
-        style = " ld-logo-namgung" if badge else " ld-logo-nice" if logos[0] == "nice.png" else ""
-    else:
-        images = "".join(f'<span>{_logo_img(filename)}</span>' for filename in logos)
-        artwork = (f'<span class="ld-logo-window" style="--logo-count:{len(logos)}">'
-                   f'<span class="ld-logo-track">{images}</span></span>')
-        style = ""
-    wordmark = f'<b>{escape(badge)}</b>' if badge else ""
-    check = '<span class="ld-logo-check">✓</span>' if state == "done" else ""
-    status = {"todo": "대기", "doing": "가져오는 중", "done": "받음"}[state]
-    return (f'<li class="ld-org {state}">'
-            f'<div class="ld-logo{style}" aria-hidden="true">{artwork}{wordmark}{check}</div>'
-            f'<div class="ld-org-name">{escape(label)}<small>{escape(detail)}</small></div>'
-            f'<span class="ld-org-status">{status}</span></li>')
+        # NICE 는 가로로 긴 글자 로고, 남궁은행은 CI 아래 이름을 붙인다
+        style = " ld-orb-namgung" if badge else " ld-orb-nice" if logos[0] == "nice.png" else ""
+        wordmark = f"<b>{escape(badge)}</b>" if badge else ""
+        return (f'<span class="ld-orb-logo ld-fade{style}" style="--fade:{seconds:.2f}s">'
+                f'{_logo_img(logos[0])}{wordmark}</span>')
+    each = seconds / len(logos)
+    images = "".join(f'<span class="ld-fade" style="--i:{i}">{_logo_img(filename)}</span>'
+                     for i, filename in enumerate(logos))
+    return f'<span class="ld-orb-logo ld-orb-many" style="--fade:{each:.2f}s">{images}</span>'
 
 
-def _loading_html(done, name):
-    index = 0
-    groups = []
-    for title, steps in LOADING_STEPS:
-        rows = []
-        for step in steps:
-            state = "done" if index < done else "doing" if index == done else "todo"
-            rows.append(_loading_row(state, *step))
-            index += 1
-        groups.append(f'<h2 class="ld-org-group">{title}</h2><ul class="ld-org-list">{"".join(rows)}</ul>')
+def _loading_html(done, name, seconds=1.0):
+    """토스식 불러오기: 도는 동그라미 하나 안에 지금 받는 기관 로고, 아래에 기관 이름 · 받는 정보 · 진행 점.
+    seconds 는 이 기관에 머무는 시간 (로고가 그동안 나타났다 사라진다)."""
+    steps = [step for _, group in LOADING_STEPS for step in group]
+    total = len(steps)
     who = f"{escape(name)}님의" if name else "고객님의"
-    action = "모두 가져왔어요" if done == index else "가져오고 있어요"
-    return (f'<div class="ld-card ld-org-card"><h1 class="tz-title">{who} 정보를<br>{action}</h1>'
-            '<p class="tz-sub">고객님이 동의한 기관에서만 받아 와요</p>'
-            f'{"".join(groups)}<progress class="ld-progress" aria-label="정보 불러오기 진행률" value="{done}" max="{index}"></progress>'
+    if done >= total:
+        orb = f'<div class="ld-orb finished">{ui.icon("check", "#FFFFFF", 44)}</div>'
+        now = f"<b>{total}곳</b><small>동의한 기관에서 모두 받았어요</small>"
+        action = "모두 가져왔어요"
+    else:
+        label, detail, logos, badge = steps[done]
+        orb = f'<div class="ld-orb"><i class="ld-orb-ring"></i><span class="ld-orb-face">{_orbit_logo(logos, badge, seconds)}</span></div>'
+        now = f"<b>{escape(label)}</b><small>{escape(detail)}</small>"
+        action = "가져오고 있어요"
+    dots = "".join(f'<i class="{"on" if i < done else "now" if i == done else ""}"></i>' for i in range(total))
+    return (f'<div class="ld-card ld-orb-card">{orb}'
+            f'<h1 class="tz-title">{who} 정보를<br>{action}</h1>'
+            f'<p class="ld-orb-now" aria-live="polite">{now}</p>'
+            f'<div class="ld-orb-dots" role="progressbar" aria-label="정보 불러오기 진행률" aria-valuenow="{done}" '
+            f'aria-valuemax="{total}">{dots}</div>'
             '<p class="ld-logo-credit">로고 출처: 각 회사 · 기관 (교육용 시연)</p></div>')
 
 
@@ -588,7 +590,7 @@ def render_loading():
         weights.append(1)  # 모든 기관의 '받음' 상태도 잠깐 보여 준다
         cycle = config.CB_LOADING_SECONDS / sum(weights)
         for done, weight in enumerate(weights):
-            slot.html(_loading_html(done, name))
+            slot.html(_loading_html(done, name, cycle * weight))
             time.sleep(cycle * weight)
     st.session_state.scr_step = "confirm"
     st.rerun()

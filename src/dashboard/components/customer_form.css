@@ -65,6 +65,12 @@
   padding-right: 16px; transition: border-color .15s, background .15s;
 }
 .st-key-apl-card [data-testid="stNumberInputContainer"]:focus-within { border-color: var(--accent) !important; background: #FFF; }
+/* 안쪽 Streamlit 입력 상자는 늘 투명 · 테두리 없음 (포커스 때 자기 테두리 · 배경을 그려 상자가 이중으로 보이던 문제) */
+.st-key-apl-card [data-testid="stNumberInputContainer"] > div,
+.st-key-apl-card [data-testid="stNumberInputContainer"] [data-baseweb="base-input"],
+.st-key-apl-card [data-testid="stNumberInputContainer"] input {
+  border: 0 !important; border-radius: 0; background: transparent !important; box-shadow: none !important; outline: none;
+}
 .st-key-apl-card input { font-size: 18px; font-weight: 600; color: var(--ink); padding: 0 16px; }
 .st-key-apl-card input::placeholder { color: var(--ink-3); font-weight: 400; }
 .st-key-apl-card [data-testid="stNumberInputStepDown"], .st-key-apl-card [data-testid="stNumberInputStepUp"],
@@ -84,68 +90,48 @@
   padding: 48px 40px 40px; border-radius: var(--radius-card); background: var(--card); text-align: center;
 }
 .ld-card .tz-title { margin-top: 24px; }
-.ld-card.ld-org-card { max-width: 620px; padding: 32px clamp(18px, 4vw, 48px); }
-.ld-org-card .tz-title { margin-top: 0; }
-.ld-org-card .tz-sub { margin-bottom: 22px; }
-.ld-org-card .ld-org-group { margin: 16px 0 4px; padding: 0; text-align: left; font-size: 12px; color: var(--ink-3); }
-.ld-org-card .ld-org-list { margin: 0; padding: 0; list-style: none; }
-.ld-org-list .ld-org {
-  min-height: 58px; margin: 0; display: flex; align-items: center; gap: 16px; text-align: left;
+/* 불러오기 (토스식): 도는 동그라미 하나 안에서 기관 로고가 바뀐다 */
+.ld-orb-card { padding: 48px 40px 28px; }
+.ld-orb { position: relative; width: 136px; height: 136px; margin: 0 auto; border-radius: 50%; }
+.ld-orb-ring {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 4px solid var(--accent-bg); border-top-color: var(--accent); animation: ld-rot 1.2s linear infinite;
 }
-.ld-logo {
-  position: relative; flex: none; width: 104px; height: 48px; border-radius: 24px;
-  display: flex; align-items: center; justify-content: center; gap: 5px;
-  background: var(--card); box-shadow: inset 0 0 0 1.5px var(--border);
+.ld-orb-face {
+  position: absolute; inset: 14px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--card); box-shadow: 0 4px 16px rgba(0, 0, 0, .06), inset 0 0 0 1px var(--border);
 }
-.ld-logo img { display: block; max-width: 76px; max-height: 26px; object-fit: contain; }
-.ld-logo-nice img { max-width: 82px; max-height: 15px; }
-.ld-logo-namgung { color: #183062; }
-.ld-logo-namgung img { width: 30px; height: 30px; max-height: none; }
-.ld-logo b { font-size: 12px; white-space: nowrap; }
-.ld-logo-window { display: block; height: 34px; overflow: hidden; }
-.ld-logo-track { display: block; height: 100%; }
-.ld-logo-track > span { display: grid; height: 100%; place-items: center; }
-.ld-logo-track img { max-height: 34px; }
-.ld-org-name { flex: 1; min-width: 0; color: var(--ink-2); font-size: 15px; line-height: 1.35; }
-.ld-org-name small { display: block; color: var(--ink-3); font-size: 12px; }
-.ld-org-status { width: 74px; flex: none; text-align: right; color: var(--ink-3); font-size: 13px; font-weight: 700; }
-.ld-org.todo .ld-logo { filter: grayscale(1); opacity: .4; }
-.ld-org.todo .ld-org-name { color: var(--ink-3); }
-.ld-org.done .ld-org-status { color: var(--ok); }
-.ld-org.doing .ld-org-status { color: var(--accent); }
-.ld-org.doing .ld-logo {
-  box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 5px var(--accent-bg);
-  animation: ld-flip .6s ease-in-out infinite;
+.ld-orb-logo { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+/* 기관에 머무는 시간(--fade) 동안 흐리게 나타남 → 그대로 → 흐리게 사라짐 */
+.ld-fade { animation: ld-fade var(--fade, 1s) ease-in-out both; animation-delay: calc(var(--fade, 1s) * var(--i, 0)); }
+@keyframes ld-fade {
+  0% { opacity: 0; transform: scale(.94); }
+  22% { opacity: 1; transform: scale(1); }
+  78% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(.98); }
 }
-.ld-org.doing .ld-logo-track {
-  animation: ld-logo-cycle calc(.6s * var(--logo-count)) steps(var(--logo-count), end) -.3s infinite;
-}
-.ld-org.done .ld-logo-track { transform: translateY(calc(-100% * (var(--logo-count) - 1))); }
-.ld-logo-check {
-  position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%;
-  display: grid; place-items: center; border: 2px solid var(--card); background: var(--ok); color: #FFF;
-  font-size: 10px; font-weight: 700;
-}
-@keyframes ld-flip {
-  0%, 100% { transform: rotateY(0); }
-  50% { transform: rotateY(90deg); }
-  50.01% { transform: rotateY(-90deg); }
-}
-@keyframes ld-logo-cycle { to { transform: translateY(calc(-100% * var(--logo-count))); } }
-.ld-progress {
-  appearance: none; display: block; width: 100%; height: 6px; margin: 22px 0 12px;
-  border: 0; border-radius: 3px; background: var(--fill); overflow: hidden;
-}
-.ld-progress::-webkit-progress-bar { border-radius: 3px; background: var(--fill); }
-.ld-progress::-webkit-progress-value { border-radius: 3px; background: var(--accent); }
-.ld-progress::-moz-progress-bar { border-radius: 3px; background: var(--accent); }
-.ld-org-card .ld-logo-credit { margin: 0; font-size: 11px; color: var(--ink-3); }
+.ld-orb-logo img { display: block; max-width: 76px; max-height: 28px; object-fit: contain; }
+.ld-orb-nice img { max-width: 80px; max-height: 15px; }
+.ld-orb-namgung img { width: 44px; height: 44px; max-width: none; max-height: none; }
+.ld-orb-namgung b { font-size: 11px; font-weight: 700; color: #183062; white-space: nowrap; }
+/* 로고가 여럿: 같은 자리에 겹쳐 두고 차례로 흐려지며 바뀐다 */
+.ld-orb-many { display: grid; width: 84px; height: 34px; }
+.ld-orb-many > span { grid-area: 1 / 1; display: grid; place-items: center; }
+.ld-orb-many img { max-height: 30px; }
+.ld-orb.finished { display: grid; place-items: center; background: var(--accent); animation: ld-pop .3s ease-out; }
+.ld-orb.finished img { display: block; }
+.ld-orb-card .tz-title { margin-top: 28px; }
+.ld-orb-now { display: flex; flex-direction: column; gap: 4px; margin: 14px 0 0; }
+.ld-orb-now b { font-size: 17px; font-weight: 700; color: var(--ink); }
+.ld-orb-now small { font-size: 14px; color: var(--ink-3); }
+.ld-orb-dots { display: flex; justify-content: center; gap: 8px; margin: 24px 0 28px; }
+.ld-orb-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--fill-hover); transition: background .2s, width .2s; }
+.ld-orb-dots i.on { background: var(--accent); }
+.ld-orb-dots i.now { width: 22px; border-radius: 4px; background: var(--accent); }
+.ld-orb-card .ld-logo-credit { margin: 0; font-size: 11px; color: var(--ink-3); }
 @media (prefers-reduced-motion: reduce) {
-  .ld-org.doing .ld-logo, .ld-org.doing .ld-logo-track { animation: none; }
-}
-@media (max-width: 600px) {
-  .ld-org-list .ld-org { gap: 10px; padding: 4px 0; }
-  .ld-org-status { width: auto; flex: 0 1 74px; }
+  .ld-orb-ring, .ld-fade, .ld-orb.finished { animation: none; }
+  .ld-orb-many > span + span { display: none; }
 }
 .ld-spin {
   width: 56px; height: 56px; margin: 0 auto; border-radius: 50%;
