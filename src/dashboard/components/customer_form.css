@@ -101,19 +101,23 @@
   position: absolute; inset: 14px; border-radius: 50%; display: grid; place-items: center;
   background: var(--card); box-shadow: 0 4px 16px rgba(0, 0, 0, .06), inset 0 0 0 1px var(--border);
 }
-.ld-orb-logo { display: flex; flex-direction: column; align-items: center; gap: 4px; animation: ld-pop .3s ease-out; }
+.ld-orb-logo { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+/* 기관에 머무는 시간(--fade) 동안 흐리게 나타남 → 그대로 → 흐리게 사라짐 */
+.ld-fade { animation: ld-fade var(--fade, 1s) ease-in-out both; animation-delay: calc(var(--fade, 1s) * var(--i, 0)); }
+@keyframes ld-fade {
+  0% { opacity: 0; transform: scale(.94); }
+  22% { opacity: 1; transform: scale(1); }
+  78% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(.98); }
+}
 .ld-orb-logo img { display: block; max-width: 76px; max-height: 28px; object-fit: contain; }
 .ld-orb-nice img { max-width: 80px; max-height: 15px; }
 .ld-orb-namgung img { width: 44px; height: 44px; max-width: none; max-height: none; }
 .ld-orb-namgung b { font-size: 11px; font-weight: 700; color: #183062; white-space: nowrap; }
-.ld-orb .ld-logo-window { display: block; width: 80px; height: 32px; overflow: hidden; }
-.ld-orb .ld-logo-track {
-  display: block; height: 100%;
-  animation: ld-logo-cycle calc(.6s * var(--logo-count)) steps(var(--logo-count), end) infinite;
-}
-.ld-orb .ld-logo-track > span { display: grid; height: 100%; place-items: center; }
-.ld-orb .ld-logo-track img { max-height: 30px; }
-@keyframes ld-logo-cycle { to { transform: translateY(calc(-100% * var(--logo-count))); } }
+/* 로고가 여럿: 같은 자리에 겹쳐 두고 차례로 흐려지며 바뀐다 */
+.ld-orb-many { display: grid; width: 84px; height: 34px; }
+.ld-orb-many > span { grid-area: 1 / 1; display: grid; place-items: center; }
+.ld-orb-many img { max-height: 30px; }
 .ld-orb.finished { display: grid; place-items: center; background: var(--accent); animation: ld-pop .3s ease-out; }
 .ld-orb.finished img { display: block; }
 .ld-orb-card .tz-title { margin-top: 28px; }
@@ -126,7 +130,8 @@
 .ld-orb-dots i.now { width: 22px; border-radius: 4px; background: var(--accent); }
 .ld-orb-card .ld-logo-credit { margin: 0; font-size: 11px; color: var(--ink-3); }
 @media (prefers-reduced-motion: reduce) {
-  .ld-orb-ring, .ld-orb .ld-logo-track, .ld-orb-logo, .ld-orb.finished { animation: none; }
+  .ld-orb-ring, .ld-fade, .ld-orb.finished { animation: none; }
+  .ld-orb-many > span + span { display: none; }
 }
 .ld-spin {
   width: 56px; height: 56px; margin: 0 auto; border-radius: 50%;

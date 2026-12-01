@@ -542,20 +542,24 @@ def _logo_img(filename):
     return f'<img src="data:{LOGO_MIME[path.suffix]};base64,{encoded}" alt="">'
 
 
-def _orbit_logo(logos, badge):
-    """동그라미 안 로고. 로고가 여럿인 기관(통신사 · 카드사)은 원 안에서 차례로 넘어간다."""
+def _orbit_logo(logos, badge, seconds):
+    """동그라미 안 로고. 그 기관에 머무는 seconds 동안 흐리게 나타났다가 흐리게 사라진다.
+    로고가 여럿인 기관(통신사 · 카드사)은 seconds 를 나눠 로고끼리 차례로 흐려지며 바뀐다."""
     if len(logos) == 1:
         # NICE 는 가로로 긴 글자 로고, 남궁은행은 CI 아래 이름을 붙인다
         style = " ld-orb-namgung" if badge else " ld-orb-nice" if logos[0] == "nice.png" else ""
         wordmark = f"<b>{escape(badge)}</b>" if badge else ""
-        return f'<span class="ld-orb-logo{style}">{_logo_img(logos[0])}{wordmark}</span>'
-    images = "".join(f"<span>{_logo_img(filename)}</span>" for filename in logos)
-    return (f'<span class="ld-orb-logo"><span class="ld-logo-window" style="--logo-count:{len(logos)}">'
-            f'<span class="ld-logo-track">{images}</span></span></span>')
+        return (f'<span class="ld-orb-logo ld-fade{style}" style="--fade:{seconds:.2f}s">'
+                f'{_logo_img(logos[0])}{wordmark}</span>')
+    each = seconds / len(logos)
+    images = "".join(f'<span class="ld-fade" style="--i:{i}">{_logo_img(filename)}</span>'
+                     for i, filename in enumerate(logos))
+    return f'<span class="ld-orb-logo ld-orb-many" style="--fade:{each:.2f}s">{images}</span>'
 
 
-def _loading_html(done, name):
-    """토스식 불러오기: 도는 동그라미 하나 안에 지금 받는 기관 로고, 아래에 기관 이름 · 받는 정보 · 진행 점."""
+def _loading_html(done, name, seconds=1.0):
+    """토스식 불러오기: 도는 동그라미 하나 안에 지금 받는 기관 로고, 아래에 기관 이름 · 받는 정보 · 진행 점.
+    seconds 는 이 기관에 머무는 시간 (로고가 그동안 나타났다 사라진다)."""
     steps = [step for _, group in LOADING_STEPS for step in group]
     total = len(steps)
     who = f"{escape(name)}님의" if name else "고객님의"
@@ -565,7 +569,7 @@ def _loading_html(done, name):
         action = "모두 가져왔어요"
     else:
         label, detail, logos, badge = steps[done]
-        orb = f'<div class="ld-orb"><i class="ld-orb-ring"></i><span class="ld-orb-face">{_orbit_logo(logos, badge)}</span></div>'
+        orb = f'<div class="ld-orb"><i class="ld-orb-ring"></i><span class="ld-orb-face">{_orbit_logo(logos, badge, seconds)}</span></div>'
         now = f"<b>{escape(label)}</b><small>{escape(detail)}</small>"
         action = "가져오고 있어요"
     dots = "".join(f'<i class="{"on" if i < done else "now" if i == done else ""}"></i>' for i in range(total))
@@ -586,7 +590,7 @@ def render_loading():
         weights.append(1)  # 모든 기관의 '받음' 상태도 잠깐 보여 준다
         cycle = config.CB_LOADING_SECONDS / sum(weights)
         for done, weight in enumerate(weights):
-            slot.html(_loading_html(done, name))
+            slot.html(_loading_html(done, name, cycle * weight))
             time.sleep(cycle * weight)
     st.session_state.scr_step = "confirm"
     st.rerun()
