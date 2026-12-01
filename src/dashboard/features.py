@@ -165,17 +165,25 @@ def record_text(feature, value):
 
 
 def reason_sentence(feature, current, reference, api_text):
-    """거절 사유 문장. 대안정보는 API 문장(통신비 정상납부율이 78%로 …) 대신 화면과 같은 원천 기록 모양으로 다시 쓴다.
-    current · reference 는 /explain 단위 (납부율 0~1)."""
-    if feature not in _RECORDS or current is None:
+    """거절 사유 문장. API 문장(「한도 사용 비율이 89%로, … 높습니다」)을 화면의 이름 · 값 표기 · 해요체로 다시 쓴다.
+    대안정보는 원천 기록 모양(19 / 24개월), 금융 칸도 카드 제목과 같은 이름(신용한도 사용률)을 쓴다 (#200).
+    current · reference 는 /explain 단위 (비율 0~1, 월소득 원). 값이 없으면 API 문장을 그대로 쓴다."""
+    if current is None:
         return api_text
     word = name(feature)
     now = fmt_value(feature, current)
     if reference is None:
-        return f"{word}{josa(word, '이', '가')} {now}이에요"
-    lower = float(current) < float(reference)
-    return (f"{word}{josa(word, '이', '가')} {now}{euro(now)}, 동일 연령대 평균({fmt_value(feature, reference)}) 대비 "
-            f"{_compare_word(feature, lower)}")
+        return f"{word}{josa(word, '이', '가')} {now}{'이에요' if _has_batchim(now) else '예요'}"
+    group = "전체" if "전체 평균" in (api_text or "") else "동일 연령대"   # API 가 연령대를 모를 때는 전체 평균과 비교
+    return (f"{word}{josa(word, '이', '가')} {now}{euro(now)}, {group} 평균({fmt_value(feature, reference)}) 대비 "
+            f"{_compare_word(feature, float(current), float(reference))}")
+
+
+def _has_batchim(word):
+    last = word.rstrip()[-1:] if word else ""
+    if "가" <= last <= "힣":
+        return (ord(last) - 0xAC00) % 28 != 0
+    return last in "013678" or last.upper() in "LMN"
 
 
 def euro(word):
@@ -187,8 +195,12 @@ def euro(word):
     return "로" if batchim in (0, 8) else "으로"
 
 
-def _compare_word(feature, lower):
-    """점수는 낮아요 / 높아요, 횟수 · 달 수는 적어요 / 많아요."""
-    if feature == "spending_consistency":
-        return "낮아요" if lower else "높아요"
-    return "적어요" if lower else "많아요"
+def _compare_word(feature, current, reference):
+    """횟수 · 건수 · 달 수는 적어요 / 많아요, 비율 · 점수 · 금액은 낮아요 / 높아요."""
+    if current == reference:
+        return "같아요"
+    lower = current < reference
+    counted = feature in _COUNT_FEATURES or (feature in _RECORDS and feature != "spending_consistency")
+    if counted:
+        return "적어요" if lower else "많아요"
+    return "낮아요" if lower else "높아요"
