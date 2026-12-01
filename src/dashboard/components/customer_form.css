@@ -90,68 +90,43 @@
   padding: 48px 40px 40px; border-radius: var(--radius-card); background: var(--card); text-align: center;
 }
 .ld-card .tz-title { margin-top: 24px; }
-.ld-card.ld-org-card { max-width: 620px; padding: 32px clamp(18px, 4vw, 48px); }
-.ld-org-card .tz-title { margin-top: 0; }
-.ld-org-card .tz-sub { margin-bottom: 22px; }
-.ld-org-card .ld-org-group { margin: 16px 0 4px; padding: 0; text-align: left; font-size: 12px; color: var(--ink-3); }
-.ld-org-card .ld-org-list { margin: 0; padding: 0; list-style: none; }
-.ld-org-list .ld-org {
-  min-height: 58px; margin: 0; display: flex; align-items: center; gap: 16px; text-align: left;
+/* 불러오기 (토스식): 도는 동그라미 하나 안에서 기관 로고가 바뀐다 */
+.ld-orb-card { padding: 48px 40px 28px; }
+.ld-orb { position: relative; width: 136px; height: 136px; margin: 0 auto; border-radius: 50%; }
+.ld-orb-ring {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 4px solid var(--accent-bg); border-top-color: var(--accent); animation: ld-rot 1.2s linear infinite;
 }
-.ld-logo {
-  position: relative; flex: none; width: 104px; height: 48px; border-radius: 24px;
-  display: flex; align-items: center; justify-content: center; gap: 5px;
-  background: var(--card); box-shadow: inset 0 0 0 1.5px var(--border);
+.ld-orb-face {
+  position: absolute; inset: 14px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--card); box-shadow: 0 4px 16px rgba(0, 0, 0, .06), inset 0 0 0 1px var(--border);
 }
-.ld-logo img { display: block; max-width: 76px; max-height: 26px; object-fit: contain; }
-.ld-logo-nice img { max-width: 82px; max-height: 15px; }
-.ld-logo-namgung { color: #183062; }
-.ld-logo-namgung img { width: 30px; height: 30px; max-height: none; }
-.ld-logo b { font-size: 12px; white-space: nowrap; }
-.ld-logo-window { display: block; height: 34px; overflow: hidden; }
-.ld-logo-track { display: block; height: 100%; }
-.ld-logo-track > span { display: grid; height: 100%; place-items: center; }
-.ld-logo-track img { max-height: 34px; }
-.ld-org-name { flex: 1; min-width: 0; color: var(--ink-2); font-size: 15px; line-height: 1.35; }
-.ld-org-name small { display: block; color: var(--ink-3); font-size: 12px; }
-.ld-org-status { width: 74px; flex: none; text-align: right; color: var(--ink-3); font-size: 13px; font-weight: 700; }
-.ld-org.todo .ld-logo { filter: grayscale(1); opacity: .4; }
-.ld-org.todo .ld-org-name { color: var(--ink-3); }
-.ld-org.done .ld-org-status { color: var(--ok); }
-.ld-org.doing .ld-org-status { color: var(--accent); }
-.ld-org.doing .ld-logo {
-  box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 5px var(--accent-bg);
-  animation: ld-flip .6s ease-in-out infinite;
+.ld-orb-logo { display: flex; flex-direction: column; align-items: center; gap: 4px; animation: ld-pop .3s ease-out; }
+.ld-orb-logo img { display: block; max-width: 76px; max-height: 28px; object-fit: contain; }
+.ld-orb-nice img { max-width: 80px; max-height: 15px; }
+.ld-orb-namgung img { width: 44px; height: 44px; max-width: none; max-height: none; }
+.ld-orb-namgung b { font-size: 11px; font-weight: 700; color: #183062; white-space: nowrap; }
+.ld-orb .ld-logo-window { display: block; width: 80px; height: 32px; overflow: hidden; }
+.ld-orb .ld-logo-track {
+  display: block; height: 100%;
+  animation: ld-logo-cycle calc(.6s * var(--logo-count)) steps(var(--logo-count), end) infinite;
 }
-.ld-org.doing .ld-logo-track {
-  animation: ld-logo-cycle calc(.6s * var(--logo-count)) steps(var(--logo-count), end) -.3s infinite;
-}
-.ld-org.done .ld-logo-track { transform: translateY(calc(-100% * (var(--logo-count) - 1))); }
-.ld-logo-check {
-  position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%;
-  display: grid; place-items: center; border: 2px solid var(--card); background: var(--ok); color: #FFF;
-  font-size: 10px; font-weight: 700;
-}
-@keyframes ld-flip {
-  0%, 100% { transform: rotateY(0); }
-  50% { transform: rotateY(90deg); }
-  50.01% { transform: rotateY(-90deg); }
-}
+.ld-orb .ld-logo-track > span { display: grid; height: 100%; place-items: center; }
+.ld-orb .ld-logo-track img { max-height: 30px; }
 @keyframes ld-logo-cycle { to { transform: translateY(calc(-100% * var(--logo-count))); } }
-.ld-progress {
-  appearance: none; display: block; width: 100%; height: 6px; margin: 22px 0 12px;
-  border: 0; border-radius: 3px; background: var(--fill); overflow: hidden;
-}
-.ld-progress::-webkit-progress-bar { border-radius: 3px; background: var(--fill); }
-.ld-progress::-webkit-progress-value { border-radius: 3px; background: var(--accent); }
-.ld-progress::-moz-progress-bar { border-radius: 3px; background: var(--accent); }
-.ld-org-card .ld-logo-credit { margin: 0; font-size: 11px; color: var(--ink-3); }
+.ld-orb.finished { display: grid; place-items: center; background: var(--accent); animation: ld-pop .3s ease-out; }
+.ld-orb.finished img { display: block; }
+.ld-orb-card .tz-title { margin-top: 28px; }
+.ld-orb-now { display: flex; flex-direction: column; gap: 4px; margin: 14px 0 0; }
+.ld-orb-now b { font-size: 17px; font-weight: 700; color: var(--ink); }
+.ld-orb-now small { font-size: 14px; color: var(--ink-3); }
+.ld-orb-dots { display: flex; justify-content: center; gap: 8px; margin: 24px 0 28px; }
+.ld-orb-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--fill-hover); transition: background .2s, width .2s; }
+.ld-orb-dots i.on { background: var(--accent); }
+.ld-orb-dots i.now { width: 22px; border-radius: 4px; background: var(--accent); }
+.ld-orb-card .ld-logo-credit { margin: 0; font-size: 11px; color: var(--ink-3); }
 @media (prefers-reduced-motion: reduce) {
-  .ld-org.doing .ld-logo, .ld-org.doing .ld-logo-track { animation: none; }
-}
-@media (max-width: 600px) {
-  .ld-org-list .ld-org { gap: 10px; padding: 4px 0; }
-  .ld-org-status { width: auto; flex: 0 1 74px; }
+  .ld-orb-ring, .ld-orb .ld-logo-track, .ld-orb-logo, .ld-orb.finished { animation: none; }
 }
 .ld-spin {
   width: 56px; height: 56px; margin: 0 auto; border-radius: 50%;
