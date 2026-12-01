@@ -60,8 +60,9 @@
 .scr-prob { display: flex; flex-direction: column; gap: 4px; }
 .scr-prob-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
 .scr-prob-head > span { font-size: 14px; color: var(--ink-2); }
-.scr-dots { display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 5px; margin: 14px 0 12px; max-width: 340px; }
-.scr-dots i { aspect-ratio: 1; border-radius: 50%; background: var(--border); }
+/* 점 100개 (25 × 4): 카드 폭을 꽉 채운다. 점 크기는 12px 로 두고 칸 간격이 늘어난다 (점이 커지면 카드가 높아져 스크롤이 생긴다) */
+.scr-dots { display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); justify-items: center; row-gap: 6px; margin: 14px 0 12px; }
+.scr-dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--border); }
 .scr-dots i.on { background: var(--fail); }
 .scr-prob p { margin: 0; font-size: 14px; color: var(--ink-3); }
 
