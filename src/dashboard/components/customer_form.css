@@ -323,7 +323,9 @@
 }
 .st-key-apl-agree [data-baseweb="checkbox"] { align-items: center; gap: 10px; }
 .st-key-apl-agree [data-baseweb="checkbox"] > span:first-of-type {
-  width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--input) !important; background-color: #FFF !important;
+  width: 22px; height: 22px; margin-right: 0; border-radius: 50%; border: 2px solid var(--input) !important; background-color: #FFF !important;
+  /* 체크 그림(Streamlit 배경 이미지)이 원을 꽉 채워 커 보이지 않게 가운데 12px 로 */
+  background-size: 12px 12px !important; background-position: center !important; background-repeat: no-repeat !important;
 }
 .st-key-apl-agree [data-baseweb="checkbox"]:has(input:checked) > span:first-of-type {
   border-color: var(--accent) !important; background-color: var(--accent) !important;
