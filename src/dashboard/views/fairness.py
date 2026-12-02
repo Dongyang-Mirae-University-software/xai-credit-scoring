@@ -94,7 +94,9 @@ def _di_card(before, after, criteria):
         rows.append(f'<div class="di-row"><div class="di-h"><span>{PLAIN_ATTR.get(attr, _label_of(attr))}</span>{state}</div>'
                     f'<div class="di-v"><b>{V.esc(fmt_value(di_a, ok_a, criteria))}</b>{pre}</div></div>')
     right = f'<span class="k">기준 {V.esc(_rule(criteria))}</span>'
-    return V.card("DI Ratio", "", "".join(rows), right, cls="di")
+    tip = (f"한 집단의 승인율을 나머지 집단 승인율로 나눈 값이에요. 1이면 두 집단 승인율이 같고, "
+           f"{_rule(criteria)} 사이면 공평하다고 봐요. 큰 숫자는 보정 후, 옆 숫자는 보정 전 값이에요.")
+    return V.card("DI Ratio", "", "".join(rows), right, cls="di", help=tip)
 
 
 # ---------------------------------------------------------------------------
