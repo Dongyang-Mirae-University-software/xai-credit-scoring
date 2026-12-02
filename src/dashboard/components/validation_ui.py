@@ -75,9 +75,11 @@ def term(text):
     return f'<p class="term">{text}</p>'
 
 
-def card(title, desc, body, right="", cls="", style=""):
-    """제목 · 한 줄 설명 · 본문 카드. right 는 제목 줄 오른쪽(범례 · 토글) HTML."""
-    top = (f'<div class="ch"><div><div class="ttl">{esc(title)}</div>'
+def card(title, desc, body, right="", cls="", style="", help=""):
+    """제목 · 한 줄 설명 · 본문 카드. right 는 제목 줄 오른쪽(범례 · 토글) HTML.
+    help 를 주면 제목 오른쪽에 '?' 를 두고 마우스를 올리면 그 뜻을 보여 준다 (#230, 고객 심사 입력칸의 '?' 와 같은 방식)."""
+    q = f' {help_icon(help)}' if help else ""
+    top = (f'<div class="ch"><div><div class="ttl">{esc(title)}{q}</div>'
            f'{f"<div class=ds>{desc}</div>" if desc else ""}</div>{right}</div>')
     return f'<div class="card {cls}" style="{style}">{top}{body}</div>'
 
