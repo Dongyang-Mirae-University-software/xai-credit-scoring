@@ -105,13 +105,14 @@ class CustomerLookup(BaseModel):
 
 
 class CustomerProfile(BaseModel):
-    """은행이 가진 고객 기록: 신용정보원(CB) 금융 기록 + 대안정보 + 이름 · 성별 · 나이.
+    """은행이 가진 고객 기록: 신용정보원(CB) 금융 기록 + 대안정보 + 이름 · 성별 · 나이 + 기록상 월소득 · 부양가족 수.
 
-    월소득 · 부양가족 수는 대출 신청서에 고객이 직접 적는 값이라 여기 없다. 부채비율도 월소득이 있어야 나오므로
-    월 대출 상환액(CB 대출 정보로 계산)만 준다 → 화면이 '상환액 ÷ 입력한 월소득 × 100' 으로 부채비율을 만들어
-    /predict 에 넣는다. 주민등록번호는 돌려주지 않는다."""
+    월소득 · 부양가족 수는 화면의 신청 정보(2/3)를 미리 채우는 데 쓴다 (고객 확인 뒤 고칠 수 있다).
+    부채비율은 주지 않고 월 대출 상환액(CB 대출 정보로 계산)을 준다 → 화면이 '상환액 ÷ 월소득 × 100' 으로
+    부채비율을 만들어 /predict 에 넣는다 (월소득을 고치면 부채비율도 따라 바뀐다). 주민등록번호는 돌려주지 않는다."""
     model_config = ConfigDict(populate_by_name=True, json_schema_extra={'examples': [{
-        "customer_id": "C100001", "name": "최민은", "gender": "여성", "age": 45, "MonthlyRepayment": 5978145,
+        "customer_id": "C100001", "name": "최민은", "gender": "여성", "age": 45,
+        "MonthlyIncome": 7444930, "NumberOfDependents": 2, "MonthlyRepayment": 5978145,
         "RevolvingUtilizationOfUnsecuredLines": 0.7661, "NumberOfOpenCreditLinesAndLoans": 13,
         "NumberRealEstateLoansOrLines": 6, "NumberOfTime30-59DaysPastDueNotWorse": 2,
         "NumberOfTime60-89DaysPastDueNotWorse": 0, "NumberOfTimes90DaysLate": 0,
@@ -122,6 +123,9 @@ class CustomerProfile(BaseModel):
     name: str = Field(..., description='이름')
     gender: Optional[str] = Field(None, description='성별 (점수에는 쓰지 않는다)')
     age: int = Field(..., description='나이')
+    # 신청 정보 (기록상 값, 화면에서 고칠 수 있다)
+    MonthlyIncome: Optional[int] = Field(None, ge=0, description='기록상 월소득 (원). 기록이 없으면 null')
+    NumberOfDependents: Optional[int] = Field(None, ge=0, description='기록상 부양가족 수 (명). 기록이 없으면 null')
     # 신용정보원(CB)
     MonthlyRepayment: int = Field(..., ge=0, description='월 대출 상환액 (원). 부채비율 = 이 값 ÷ 월소득 × 100')
     RevolvingUtilizationOfUnsecuredLines: float = Field(..., ge=0, description='신용한도 소진율 (0~1, 초과 가능)')

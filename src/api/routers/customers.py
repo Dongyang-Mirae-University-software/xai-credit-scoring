@@ -55,7 +55,7 @@ def get_customer(customer_id: str):
 @router.post('/customers/lookup', response_model=CustomerProfile, response_model_by_alias=True,
              summary='고객 정보 조회 (이름 + 주민등록번호)',
              description='창구에서 본인 확인한 이름 · 주민등록번호로 은행이 가진 신용정보(CB) · 대안정보를 불러온다. '
-                         '월소득 · 부양가족 수는 고객이 신청서에 적는 값이라 주지 않는다. '
+                         '기록상 월소득(원) · 부양가족 수도 함께 주어 신청 정보를 미리 채운다 (화면에서 고칠 수 있다). '
                          '부채비율 대신 월 대출 상환액(원)을 주며, `/predict` 의 DebtRatio = 상환액 ÷ 월소득 × 100 이다. '
                          '주민등록번호와 이름이 모두 맞아야 하고, 어느 쪽이 틀렸는지는 알려 주지 않는다. '
                          '데이터의 이름 · 주민등록번호는 시연용 가짜 값이다.',

@@ -1,7 +1,7 @@
 """고객 심사 흐름 (은행 창구 기준, 한 화면씩 넘긴다). 고객 심사 · XAI 분석 두 화면에서 쓴다.
 
 1/3 본인 확인: 이름 + 주민등록번호 → POST /customers/lookup (은행이 가진 신용정보 · 대안정보를 이때 받아 둔다)
-2/3 신청 정보: 월소득 · 부양가족 수를 고객에게 받아 입력 (은행 기록으로 미리 채우지 않는다)
+2/3 신청 정보: 월소득 · 부양가족 수 (조회한 고객은 은행 기록으로 미리 채우고 고객 확인 뒤 고친다, 직접 입력은 빈칸)
     → 불러오기 연출: 신용정보 · 대안정보를 가져오는 기관을 보여 준다 (config.CB_LOADING_SECONDS)
 3/3 전체 확인: 모든 정보를 보여 주고, 틀린 것만 고쳐 심사 실행 → POST /predict + /explain → 결과 화면
     (결과는 POST /screenings 로 서버 이력에 바로 남는다)
@@ -53,13 +53,13 @@ REPAY_FIELD = "MonthlyRepayment"
 BASIC_FIELDS = [
     ("age", "나이", "세", 1, 0, identity.MIN_AGE, 120, True),
 ]
-# 신청 정보: 대출 신청서에 고객이 직접 적는 값. 은행 기록으로 미리 채우지 않는다 (시연용 샘플 · 다시 심사는 채운다)
+# 신청 정보: 대출 신청서 값. 조회한 고객 · 시연용 샘플 · 다시 심사는 기록으로 미리 채우고, 직접 입력만 빈칸으로 시작한다
 APPLY_FIELDS = [
     ("MonthlyIncome", "월소득", "만원", 1e-4, 0, 0, None, True),
     ("NumberOfDependents", "부양가족 수", "명", 1, 0, 0, 20, True),
 ]
 APPLY_KEYS = {f for f, *_ in APPLY_FIELDS}
-APPLY_SOURCES = {"bank", "manual"}  # 이 출처에서는 신청 정보를 빈칸으로 시작한다
+APPLY_SOURCES = {"manual"}  # 이 출처에서는 신청 정보를 빈칸으로 시작한다 (은행 기록이 없다)
 CREDIT_FIELDS = [
     (REPAY_FIELD, "월 대출 상환액", "만원", 1e-4, 0, 0, None, False),
     ("RevolvingUtilizationOfUnsecuredLines", "신용한도 사용률", "%", 100, 1, 0, None, False),
