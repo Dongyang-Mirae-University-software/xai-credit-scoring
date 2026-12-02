@@ -72,9 +72,17 @@ def _curves(m, t, ok):
     # #226: 설명 줄 없이, 과제 노션 이름(ROC Curve 등)은 제목 옆 작은 글자로만 둔다
     roc_tag = f'<span class="k">ROC Curve · AUC {"-" if auc is None else f"{auc:.3f}"}</span>'
     chart = '<div id="{}" class="chart" style="height:330px"></div>'
-    roc_card = V.card("연체 고객을 잘 골라내나요?", "", V.legend(lgd) + chart.format("roc"), roc_tag)
+    # #232: 뜻은 제목 오른쪽 '?' 에 마우스를 올리면 보인다
+    thr_txt = f"연체 확률 {thr:.0%} 미만 승인" if thr is not None else "지금 승인 기준"
+    roc_tip = ("승인 기준을 바꿔 가며, 걸러낸 연체 고객 비율(세로)과 잘못 거절한 정상 고객 비율(가로)을 이은 곡선이에요. "
+               "왼쪽 위에 붙을수록 좋고, 곡선 아래 넓이가 AUC예요(1에 가까울수록 좋음). "
+               f"빨간 점은 지금 기준({thr_txt}), 대각선은 동전 던지기 수준이에요.")
+    pr_tip = ("가로는 걸러낸 연체 고객 비율(Recall), 세로는 거절한 고객 중 실제 연체 비율(Precision)이에요. "
+              "오른쪽 위에 붙을수록 좋아요. "
+              + (f"점선은 모두 거절했을 때(연체율 {default_rate * 100:.1f}%)예요." if default_rate is not None else ""))
+    roc_card = V.card("연체 고객을 잘 골라내나요?", "", V.legend(lgd) + chart.format("roc"), roc_tag, help=roc_tip)
     pr_card = V.card("거절한 고객, 실제로 연체하나요?", "", chart.format("pr"),
-                     '<span class="k">Precision-Recall Curve</span>')
+                     '<span class="k">Precision-Recall Curve</span>', help=pr_tip)
 
     roc, pr = m.get("roc_curve") or {}, m.get("pr_curve") or {}
     series_roc, series_pr = [], []
@@ -117,20 +125,27 @@ def _tiles(m, t, ok):
     psi, ks, auc, uplift = m.get("psi"), m.get("ks"), m.get("auc"), _uplift(m)
     f3 = lambda v: "-" if v is None else f"{v:.3f}"  # noqa: E731
     base_auc = (m.get("baseline") or {}).get("auc")
+    base_name = _base_names(m.get("baseline") or {})[1]
+    # (이름, 값, 목표, 달성 여부, '?' 설명 #232)
     items = [
-        ("AUC-ROC", f3(auc), f"목표 {t['auc']:.2f} 이상", ok["auc"]),
-        ("KS Statistic", f3(ks), f"목표 {t['ks']:.2f} 이상", ok["ks"]),
-        ("씬파일러 AUC 향상", "-" if uplift is None else f"{uplift:+.3f}", f"목표 +{t['thin_filer_uplift']:.2f} 이상", ok["uplift"]),
-        ("PSI", "-" if psi is None else ("< 0.001" if psi < 0.001 else f"{psi:.3f}"), f"목표 {t['psi']:g} 미만", ok["psi"]),
-        ("Precision", f3(m.get("precision")), "", None),
-        ("Recall", f3(m.get("recall")), "", None),
-        ("F1", f3(m.get("f1")), "", None),
-        (f"기준 모델 AUC ({_base_names(m.get('baseline') or {})[1]})", f3(base_auc), "", None),
+        ("AUC-ROC", f3(auc), f"목표 {t['auc']:.2f} 이상", ok["auc"],
+         "연체 고객과 정상 고객을 얼마나 잘 구별하는지예요. 0.5는 동전 던지기, 1에 가까울수록 좋아요."),
+        ("KS Statistic", f3(ks), f"목표 {t['ks']:.2f} 이상", ok["ks"],
+         "연체 고객과 정상 고객의 점수 분포가 가장 크게 벌어진 정도예요. 클수록 두 집단을 잘 나눠요."),
+        ("씬파일러 AUC 향상", "-" if uplift is None else f"{uplift:+.3f}", f"목표 +{t['thin_filer_uplift']:.2f} 이상", ok["uplift"],
+         "금융 이력이 적은 고객(씬파일러)에서 대안 데이터를 더했을 때 AUC가 얼마나 올랐는지예요."),
+        ("PSI", "-" if psi is None else ("< 0.001" if psi < 0.001 else f"{psi:.3f}"), f"목표 {t['psi']:g} 미만", ok["psi"],
+         "학습 데이터와 Test 데이터의 점수 분포가 얼마나 달라졌는지예요. 작을수록 안정적이에요."),
+        ("Precision", f3(m.get("precision")), "", None, "거절한 고객 중 실제로 연체한 고객의 비율이에요."),
+        ("Recall", f3(m.get("recall")), "", None, "실제로 연체한 고객 중 모델이 거절해 걸러낸 비율이에요."),
+        ("F1", f3(m.get("f1")), "", None, "Precision과 Recall을 함께 본 점수(조화 평균)예요. 둘 다 높아야 커져요."),
+        (f"기준 모델 AUC ({base_name})", f3(base_auc), "", None,
+         f"금융 정보만 쓴 기존 방식({base_name})의 AUC예요. 우리 모델과 비교하는 기준이에요."),
     ]
     state = lambda o: "" if o is None else f'<i class="{"" if o else "no"}">{"달성" if o else "미달"}</i>'  # noqa: E731
     return '<div class="tiles t8">' + "".join(
-        f'<div class="tile"><span>{V.esc(k)}</span><b>{V.esc(v)}</b><small>{V.esc(sub)}{state(o)}</small></div>'
-        for k, v, sub, o in items) + "</div>"
+        f'<div class="tile"><span>{V.esc(k)} {V.help_icon(tip)}</span><b>{V.esc(v)}</b><small>{V.esc(sub)}{state(o)}</small></div>'
+        for k, v, sub, o, tip in items) + "</div>"
 
 
 # ---------------------------------------------------------------------------
@@ -158,7 +173,9 @@ def _confusion(m):
               f'{_cell(tn, r(tn, normal), "맞게 승인", True)}{_cell(fp, r(fp, normal), "괜히 거절", False)}'
               f'<span>연체한 고객<br><b class="h">{default:,}명</b></span>'
               f'{_cell(fn, r(fn, default), "놓친 연체", False)}{_cell(tp, r(tp, default), "막은 연체", True)}</div>')
-    return V.card(f"{total:,}명 심사 결과", "", matrix, tag)
+    tip = ("Test 고객을 실제 결과(잘 갚음 / 연체)와 모델 판단(승인 / 거절)으로 나눈 표예요. "
+           "파랑은 맞게, 빨강은 틀리게 판단한 고객이고, 진할수록 그 줄에서 비율이 커요.")
+    return V.card(f"{total:,}명 심사 결과", "", matrix, tag, help=tip)
 
 
 # ---------------------------------------------------------------------------
@@ -225,7 +242,9 @@ def _experiment(data):
         items.append((f'필요 고객 수 · 검정력 {size["power"] * 100:.0f}%',
                       f'{size["applicants_total"]:,}명 (한쪽 {size["applicants_per_arm"]:,}명)'))
     rows = "".join(f'<div class="kv"><span>{V.esc(k)}</span><b>{V.esc(v)}</b></div>' for k, v in items)
-    return V.card("실제 A/B 실험이라면", "", rows)
+    return V.card("실제 A/B 실험이라면", "", rows,
+                  help="고객을 무작위로 반씩 나눠 두 모델로 심사했다고 가정하고, 대손율 차이가 우연이 아닌지 검정한 결과예요. "
+                       "필요 고객 수는 그 차이를 잡아내려면 몇 명이 필요한지예요.")
 
 
 def _tab_ab():

@@ -68,7 +68,9 @@ def _tukey_card(anova):
         panels.append(V.panel("tk", tid, first, _tukey_table(t)))
     tabs = V.tabs("tk", items, first) if len(items) > 1 else ""
     right = f'<div style="display:flex;align-items:center;gap:14px"><span class="k">Tukey HSD</span>{tabs}</div>'
-    return V.card("어느 모델끼리 다른가요?", "", "".join(panels), right)
+    return V.card("어느 모델끼리 다른가요?", "", "".join(panels), right,
+                  help="ANOVA에서 차이가 있다고 나오면, 어느 두 모델이 다른지 짝을 지어 하나씩 비교해요(Tukey HSD). "
+                       "여러 번 비교한 만큼 p값을 조정하고, 조정 p값이 0.05보다 작으면 차이 있음이에요.")
 
 
 # ---------------------------------------------------------------------------
@@ -120,7 +122,9 @@ def _ci_card(anova, final_data, final_algo):
         panels.append(V.panel("st", tid, first,
                               f'<div id="{chart_id}" class="chart" style="height:{n_rows * 36 + 26}px"></div>'))
     right = V.tabs("st", items, first) if len(items) > 1 else ""
-    return V.card("그룹별 평균 AUC · 95% 신뢰구간", "", "".join(panels), right), charts
+    return V.card("그룹별 평균 AUC · 95% 신뢰구간", "", "".join(panels), right,
+                  help="점은 교차검증 폴드별 AUC의 평균, 선은 95% 신뢰구간이에요. "
+                       "두 그룹의 선이 겹치지 않을수록 성능 차이가 확실해요. 파랑은 최종 모델이 속한 그룹이에요."), charts
 
 
 # ---------------------------------------------------------------------------
@@ -140,7 +144,9 @@ def _anova_table(anova):
                     f'<td class="n">{eta:.2f} {V.eta_level_ko(eta)}</td><td class="n">{_sig_badge(t["is_significant"])}</td></tr>')
     table = (f'<table class="tbl"><tr><th>검증</th><th class="n">F값</th><th class="n">p값</th>'
              f'<th class="n">η² (차이 크기)</th><th class="n">결과</th></tr>{"".join(rows)}</table>')
-    return V.card("성능 차이, 우연일까요?", "", table, f'<span class="k">One-way ANOVA · α = {alpha:g}</span>')
+    tip = (f"세 그룹 이상의 평균 AUC 차이가 우연인지 확인해요(One-way ANOVA). F값이 클수록 차이가 뚜렷하고, "
+           f"p값이 {alpha:g}보다 작으면 우연이 아니라고 봐요(차이 있음). η²는 차이의 크기로 0.14 이상이면 커요.")
+    return V.card("성능 차이, 우연일까요?", "", table, f'<span class="k">One-way ANOVA · α = {alpha:g}</span>', help=tip)
 
 
 # ---------------------------------------------------------------------------
@@ -209,11 +215,14 @@ def _two_way_panel(two):
     else:
         checks.append(("결론 · 대안 데이터 효과", f"고객 유형별 차이 없음 (교호작용 p {p_inter})"))
     check = "".join(f'<div class="kv"><span>{V.esc(k)}</span><b>{v}</b></div>' for k, v in checks)
-    # #228: 설명 줄(기울기 차이 = 교호작용 · 관측값)은 두지 않고 차트 위에 마우스를 올리면 보이게 한다
-    tw_tip = V.esc(f'기울기 차이 = 교호작용 · {" · ".join(ups)} · {obs}')
-    body = (f'<div class="card"><h3>고객 유형별 평균 AUC (95% 신뢰구간)</h3>'
-            f'<div id="tw" class="chart" style="height:280px" title="{tw_tip}"></div></div>'
-            f'<div class="card"><h3>분산분석 표 <span style="font-size:12px;font-weight:400;color:var(--ink-3)">Two-way ANOVA</span></h3>'
+    # #232: 설명은 제목 오른쪽 '?' 에 마우스를 올리면 보인다
+    tw_tip = (f'두 선의 기울기 = 대안 데이터(전통 → 통합)를 더했을 때 AUC가 오른 정도예요. 기울기가 다르면 교호작용이에요. '
+              f'{" · ".join(ups)}')
+    tab_tip = ("고객 유형(씬파일러 / 일반)과 모델 구성(전통 / 통합)이 AUC에 주는 영향을 함께 봐요. "
+               "교호작용이 유의하면 대안 데이터 효과가 고객 유형마다 달라요. 아래 줄은 같은 폴드끼리 짝지어 다시 확인한 값이에요.")
+    body = (f'<div class="card"><h3>고객 유형별 평균 AUC (95% 신뢰구간) {V.help_icon(tw_tip)}</h3>'
+            f'<div id="tw" class="chart" style="height:280px"></div></div>'
+            f'<div class="card"><h3>분산분석 표 {V.help_icon(tab_tip)} <span style="font-size:12px;font-weight:400;color:var(--ink-3)">Two-way ANOVA</span></h3>'
             f'<table class="atab compact" style="margin-top:8px"><tr style="cursor:default"><th>요인</th><th>F값</th><th>p값</th>'
             f'<th>η²</th><th>결과</th></tr>{table}</table><div style="margin-top:auto;padding-top:14px">{check}</div></div>')
     return body, {"tw": chart}
