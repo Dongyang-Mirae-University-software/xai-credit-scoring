@@ -65,7 +65,8 @@
     /* 집단별 승인율 세로 막대 (보정 전 회색 · 보정 후 파랑).
        o: {groups:[{name, b, a}], attrs:[{label, n}], line, lo, hi} — 값은 % (0~100), b 가 없으면 막대 하나 */
     colbars(el, o) {
-      const {s, w, h} = svgBox(el), m = {l: 42, r: 8, t: 18, b: 44};
+      // 속성 이름이 없으면(성별 · 나이 카드를 따로 그릴 때) 아래 여백을 줄인다
+      const {s, w, h} = svgBox(el), m = {l: 42, r: 8, t: 18, b: o.attrs.some(a => a.label) ? 44 : 26};
       const lo = o.lo, hi = o.hi, base = h - m.b, Y = v => base - (Math.max(v, lo) - lo) / (hi - lo) * (base - m.t);
       for (let v = lo; v <= hi + 1e-9; v += 10) {
         add(s, 'line', {x1: m.l, x2: w - m.r, y1: Y(v), y2: Y(v), stroke: C.grid});
@@ -73,7 +74,7 @@
       }
       // 속성 사이에 빈 칸 0.7개를 두고 집단을 고르게 놓는다
       const gapU = 0.7, units = o.groups.length + gapU * (o.attrs.length - 1), slot = (w - m.l - m.r) / units;
-      const two = o.groups.some(g => g.b != null), bw = Math.min(26, slot / (two ? 3.4 : 2.4));
+      const two = o.groups.some(g => g.b != null), bw = Math.min(o.attrs.length > 1 ? 26 : 40, slot / (two ? 3.4 : 2.4));
       let x = m.l, gi = 0;
       const xs = [], seps = [], heads = [];
       o.attrs.forEach((at, ai) => {
