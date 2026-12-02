@@ -139,7 +139,7 @@
 
 학습 파이프라인이 만든 모델과 검증 결과를 API가 제공하고, 대시보드는 **모델 파일을 직접 읽지 않고 API로만** 결과를 받습니다 (MSA 구조).
 
-![시스템 구성: 대출 심사 담당자는 Streamlit 대시보드(8501)를 쓰고, 대시보드는 HTTP로만 FastAPI(8000)에 묻는다. API는 models/ · outputs/ · data/를 읽고, 오프라인 학습 파이프라인이 모델과 검증 결과를 만들어 두며 실험은 MLflow(5000)에 기록된다](docs/images/architecture.svg)
+![시스템 구성: 대출 심사 담당자는 Streamlit 대시보드(8501), 개발자는 Swagger UI, 팀원은 MLflow(5000)를 쓴다. Docker Compose의 대시보드는 HTTP · JSON으로만 심사 API(FastAPI, 8000)에 묻고, API는 models/ · outputs/ · data/를 읽는다. 오프라인 학습 파이프라인(데이터 → 전처리 · 분할 → 모델 18개 학습 → 검증)이 모델과 검증 결과를 저장하고 학습할 때마다 MLflow에 기록한다](docs/images/architecture.png)
 
 | 서⁠비⁠스 | 주소 | 역할 |
 | --- | --- | --- |
