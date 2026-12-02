@@ -173,7 +173,10 @@
 .mv .pill.mid { background: var(--mid-bg); color: var(--mid-text); }
 .mv .pill.gray { background: var(--fill); color: var(--ink-2); }
 .mv .help { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: var(--fill); color: var(--ink-3); font-size: 10px; font-weight: 700; cursor: help; position: relative; flex: none; font-style: normal; }
-.mv .ttl .help { margin-left: 4px; vertical-align: 2px; }   /* 카드 제목 오른쪽 '?' (#230) */
+.mv .ttl .help, .mv .tile span .help { margin-left: 4px; vertical-align: 2px; }   /* 제목 오른쪽 '?' (#230, #232) */
+/* 보정 방법 (#232): 왼쪽 집단별 승인 기준 막대 | 오른쪽 보정 전 기준 · 보정 후 승인율 · 한계 */
+.mv .mth { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 32px; align-items: center; }
+@media (max-width: 1100px) { .mv .mth { grid-template-columns: 1fr; } }
 .mv .help:hover::after { content: attr(data-tip); position: absolute; left: 50%; top: 20px; transform: translateX(-50%); width: 240px; background: #1F2937; color: #fff; font-weight: 400; font-size: 12px; line-height: 1.5; padding: 9px 11px; border-radius: 8px; z-index: 20; white-space: normal; text-align: left; }
 .mv .note { background: var(--mid-bg); border-radius: 12px; padding: 11px 14px; font-size: 13px; color: var(--mid-text); line-height: 1.55; }
 .mv .note b { color: #6B3F00; }

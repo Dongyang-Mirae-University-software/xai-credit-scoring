@@ -131,8 +131,10 @@ def _bars(before, after):
         cid = f"colb_{attr}"
         charts[cid] = {"type": "colbars", "groups": groups, "attrs": [{"label": "", "n": len(groups)}],
                        "lo": lo, "hi": 100, "line": None}
+        tip = ("회색은 보정 전, 파랑은 보정 후 승인율이에요. 막대 높이가 비슷할수록 집단 사이가 공평해요. "
+               "보정 후에는 집단마다 승인 기준을 달리 정해 승인율을 맞췄어요.")
         cards.append(V.card(BAR_TITLES.get(attr, _label_of(attr)), "",
-                            f'<div id="{cid}" class="chart" style="height:340px"></div>', right))
+                            f'<div id="{cid}" class="chart" style="height:340px"></div>', right, help=tip))
     return cards, charts
 
 
@@ -159,8 +161,10 @@ def _di_compare(before, after, criteria, lead):
     chart = {"type": "dirange", "rows": rows, "band": [di_min, di_max], "lo": lo, "hi": hi,
              "ticks": sorted({lo, di_min, 1, di_max, hi})}
     body = f'<div id="dirng" class="chart" style="height:{len(rows) * 92}px"></div>'
+    tip = (f"초록 칸이 기준({_rule(criteria)})이에요. 보정 전 값에서 보정 후 값으로 어떻게 바뀌었는지 보여 주고, "
+           "기준 밖 값은 빨강이에요. 1에 가까울수록 두 집단 승인율이 비슷해요.")
     return V.card("보정 전후 승인율 비율" if after is not None else "승인율 비율", "", body,
-                  f'<span class="k">DI Ratio · 기준 {V.esc(_rule(criteria))}</span>'), chart
+                  f'<span class="k">DI Ratio · 기준 {V.esc(_rule(criteria))}</span>', help=tip), chart
 
 
 def _eo_compare(before, after, criteria):
@@ -179,34 +183,49 @@ def _eo_compare(before, after, criteria):
     top = max(0.2, math.ceil(max(vals + [eo_max]) * 1.15 / 0.05) * 0.05)
     chart = {"type": "eo", "rows": rows, "max": eo_max, "top": top}
     right = f'<span class="k">Equalized Odds · 기준 {eo_max:.2f} 이하</span>'
+    tip = (f"정상 고객 승인 차이(TPR) = 잘 갚은 고객 중 승인된 비율이 집단끼리 얼마나 다른지, "
+           f"연체 고객 승인 차이(FPR) = 연체한 고객 중 승인된 비율이 얼마나 다른지예요. 둘 다 {eo_max:.2f} 이하면 통과예요.")
     return V.card("집단 간 오판 차이", "",
-                  f'<div id="eo" class="chart" style="height:130px"></div>', right), chart
+                  f'<div id="eo" class="chart" style="height:130px"></div>', right, help=tip), chart
 
 
 # ---------------------------------------------------------------------------
 # 보정 방법
 # ---------------------------------------------------------------------------
 def _method(mitigation):
-    """보정 방법 (#228): 문장 대신 짧은 값 줄 + 집단별 승인 기준 칸 + 한계 두 줄."""
+    """보정 방법 (#232): 집단별 승인 기준을 막대로(회색 = 보정 전 모두 같은 기준, 파랑 = 보정 후 집단별 기준),
+    오른쪽에 보정 전 기준 · 보정 후 승인율 · 한계. 읽는 법은 제목 오른쪽 '?'."""
     method = mitigation.get("method", "")
     title = METHOD_TITLES.get(method, method)
     thr, target = mitigation.get("threshold"), mitigation.get("target_approval_rate")
-    body = ""
-    if thr is not None:
-        body += f'<div class="kv"><span>보정 전 승인 기준</span><b>모두 연체 확률 {thr:.0%} 미만</b></div>'
-    if target is not None:
-        body += f'<div class="kv"><span>보정 후 승인율</span><b>{target:.1%}</b></div>'
     gt = mitigation.get("group_thresholds") or {}
     ages = sorted({k.split("|")[1] for k in gt if "|" in k}, key=lambda s: int(s.rstrip("+").split("-")[0]))
-    cells = "".join(f'<div>{GENDER_LABELS.get(g, g)} {V.esc(_group_label(a))}<b>{gt[f"{g}|{a}"] * 100:.1f}%</b></div>'
-                    for g in ("male", "female") for a in ages if f"{g}|{a}" in gt)
-    if cells:
-        body += f'<div class="k" style="margin:14px 0 8px">집단별 승인 기준 (연체 확률)</div><div class="thr">{cells}</div>'
+    groups, heads = [], []
+    for g in ("male", "female"):
+        row = [a for a in ages if f"{g}|{a}" in gt]
+        if not row:
+            continue
+        heads.append({"label": GENDER_LABELS.get(g, g), "n": len(row)})
+        groups += [{"name": _group_label(a), "b": None if thr is None else thr * 100, "a": gt[f"{g}|{a}"] * 100}
+                   for a in row]
+    chart = {"type": "colbars", "groups": groups, "attrs": heads, "lo": 0, "hi": 100, "line": None} if groups else None
+
+    side = ""
+    if thr is not None:
+        side += f'<div class="kv"><span>보정 전 승인 기준</span><b>모두 {thr:.0%} 미만</b></div>'
+    if target is not None:
+        side += f'<div class="kv"><span>보정 후 승인율</span><b>{target:.1%}</b></div>'
     limits = "".join(f'<div class="kv"><span>{V.esc(t)}</span><b style="font-weight:500">{V.esc(d)}</b></div>'
                      for t, d in LIMITS.get(method, []))
     if limits:
-        body += f'<div class="k" style="margin:16px 0 2px">한계</div>{limits}'
-    return V.card(title, "", body, '<span class="k">Mitigation</span>')
+        side += f'<div class="k" style="margin:18px 0 2px">한계</div>{limits}'
+    body = (f'<div class="mth"><div id="mth" class="chart" style="height:240px"></div><div>{side}</div></div>'
+            if chart else side)
+    tip = ("고객의 연체 확률이 막대 높이(승인 기준)보다 낮으면 승인해요. 막대가 높을수록 그 집단을 더 많이 승인해요. "
+           f"보정 전에는 모든 집단이 같은 기준({'-' if thr is None else f'{thr:.0%}'})이었고, "
+           "보정 후에는 집단마다 기준을 달리 정해 승인율을 맞췄어요(Threshold Adjustment).")
+    right = (V.legend([("var(--bar-b)", "보정 전"), ("var(--accent)", "보정 후")]) if chart else "")
+    return V.card(f"보정 방법 · {title}", "", body, right, help=tip), chart
 
 
 # ---------------------------------------------------------------------------
@@ -243,7 +262,10 @@ def _main():
     di_card, dir_chart = _di_compare(before, after, criteria, lead)
     eo_card, eo_chart = _eo_compare(before, after, criteria)
     # #226: 필수(DI Ratio 수치 · 성별 / 나이 승인율 보정 전/후)를 한 줄에 → 나머지는 '자세한 지표'에 접어 둔다
-    detail = f'<div class="row2">{di_card}{eo_card}</div>' + (_method(mitigation) if after is not None else "")
+    method_card, mth_chart = _method(mitigation) if after is not None else ("", None)
+    if mth_chart:
+        bar_charts["mth"] = mth_chart
+    detail = f'<div class="row2">{di_card}{eo_card}</div>' + method_card
     body = (V.head(TITLE, meta)
             + f'<div class="fair-top">{_di_card(before, after, criteria)}{"".join(bar_cards)}</div>'
             + V.fold("자세한 지표 · DI 보정 전후, Equalized Odds, 보정 방법", detail))
