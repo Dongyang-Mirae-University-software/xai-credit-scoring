@@ -1,23 +1,16 @@
-/* 고객 심사: 결과 화면 (2안). 1/3 본인 확인 ~ 3/3 전체 확인은 components/customer_form.css,
+/* 고객 심사: 결과 화면 (#213, 1920 × 1080 시안 C안). 1/3 본인 확인 ~ 3/3 전체 확인은 components/customer_form.css,
    색 · 글자 토큰은 components/workspace.css.
-   판정은 글자로만 (카드 왼쪽 색 띠, 동그라미 ✕ / ✓ 아이콘은 쓰지 않는다) */
+   판정은 글자로만 (카드 왼쪽 색 띠, 동그라미 ✕ / ✓ 아이콘은 쓰지 않는다). 박스 사이 간격은 모두 20px */
 
 /* =========================================================================
-   머리: 제목 + 고객 한 줄 / 안내문 복사 · 정보 수정 · 상담 마치기
+   머리: 제목 / 정보 수정 · 상담 마치기
    ========================================================================= */
 .st-key-scr-result-head { justify-content: space-between; flex-wrap: nowrap; }
-.scr-summary { margin: 4px 0 0; font-size: 15px; color: var(--ink-3); }
-.scr-summary b { font-weight: 700; color: var(--accent); }
-
 .st-key-scr-result-actions {
   width: auto !important; flex: 0 0 auto; flex-wrap: nowrap; justify-content: flex-end; align-items: center;
 }
 .st-key-scr-result-actions .stElementContainer { width: auto !important; }
 [data-testid="stLayoutWrapper"]:has(> .st-key-scr-result-actions) { flex: 0 0 auto; width: auto !important; margin-left: auto; }
-/* 안내문 복사 (iframe): 감싼 칸이 남은 폭을 다 차지해 줄이 바뀌지 않게 버튼 폭에 고정 */
-.st-key-scr-result-actions > [data-testid="stLayoutWrapper"]:has(> .st-key-scr-copy) { flex: 0 0 116px; width: 116px !important; }
-.st-key-scr-copy { gap: 0; width: 116px !important; height: 44px; }
-.st-key-scr-copy .stElementContainer, .st-key-scr-copy iframe { display: block; width: 116px !important; height: 44px; }
 .st-key-scr-edit button {
   height: 44px; min-height: 44px; padding: 0 18px; border: 1px solid var(--border); border-radius: var(--radius-ctl);
   background: var(--card);
@@ -31,88 +24,90 @@
 /* 공통 secondary 호버(연회색)가 덮으면 흰 글자가 안 보여서, 진한 배경을 조금 밝게만 */
 .st-key-scr-end button:hover { background: #333D4B; }
 
-/* =========================================================================
-   위 두 칸: 계기판 · 판정 / 연체 확률. 1440 × 900 에서 판단 근거까지 스크롤 없이 들어가는 크기
-   ========================================================================= */
-/* 결과 화면만 위 여백 20px (기본 32px) · 블록 사이 20px (기본 24px): 면책 문구까지 900px 안에 */
-[data-testid="stMainBlockContainer"]:has(.st-key-scr-why) { padding-top: calc(var(--hdr-h) + 16px); }
-[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"]:has(.st-key-scr-why) { gap: 20px; }
-.scr-top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: 20px; }
-.scr-card { background: var(--card); border-radius: var(--radius-card); padding: 20px 32px; }
+/* 결과 화면만 위 여백을 줄이고 블록 사이 20px */
+[data-testid="stMainBlockContainer"]:has(.st-key-scr-result-head) { padding-top: calc(var(--hdr-h) + 16px); }
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"]:has(.st-key-scr-result-head) { gap: 20px; }
+
+.scr-card { background: var(--card); border-radius: var(--radius-card); padding: 24px 32px; }
 .scr-label { display: block; font-size: 13px; line-height: 1.4; color: var(--ink-3); }
-.scr-big { display: block; font-size: 40px; font-weight: 700; line-height: 1.05; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
-.scr-big small { margin-left: 6px; font-size: 17px; font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
+.scr-big { display: block; font-size: 48px; font-weight: 700; line-height: 1.05; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.scr-big small { margin-left: 6px; font-size: 18px; font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
 .scr-big.fail, .scr-card b.fail { color: var(--fail-text); }
 .scr-big.ok, .scr-card b.ok { color: var(--ok-text); }
 .scr-card b.mid { color: var(--mid-text); }
 
-.scr-judge { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 28px; }
-.scr-gauge { display: block; width: 100%; max-width: 250px; height: auto; margin: 0 auto; }
+/* =========================================================================
+   고객 정보 카드 (제목 아래 작은 한 줄 → 크게)
+   ========================================================================= */
+.scr-info { display: flex; padding: 20px 32px; margin-bottom: 20px; }
+.scr-info-cell { flex: 1; min-width: 0; padding: 0 24px; border-left: 1px solid var(--divider); }
+.scr-info-cell:first-child { padding-left: 0; border-left: 0; }
+.scr-info-cell span { display: block; font-size: 13px; color: var(--ink-3); }
+.scr-info-cell b { display: block; margin-top: 4px; font-size: 20px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scr-info-cell b.accent { color: var(--accent); }
+
+/* =========================================================================
+   위 두 칸: 계기판 · 판정 / 연체 확률 (같은 너비, 내용은 가운데로)
+   ========================================================================= */
+.scr-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+.scr-judge { display: flex; align-items: center; justify-content: center; gap: 48px; }
+.scr-gauge { display: block; width: 100%; max-width: 260px; height: auto; flex: 0 1 260px; }
 .scr-judge-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.scr-verdict { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; font-size: 26px; font-weight: 700; line-height: 1.25; }
-.scr-verdict small { font-size: 14px; font-weight: 500; color: var(--ink-3); }
+.scr-verdict { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; font-size: 28px; font-weight: 700; line-height: 1.25; }
+.scr-verdict small { font-size: 14px; font-weight: 700; color: var(--ink-3); }
 .scr-verdict .scr-label { margin-right: 4px; font-weight: 400; }
 .scr-verdict.fail { color: var(--fail-text); }
 .scr-verdict.ok { color: var(--ok-text); }
-.scr-judge-text p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
-.scr-judge-text .scr-big + p { margin-top: 8px; }
+.scr-judge-text p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.scr-judge-text .scr-big + p { margin-top: 10px; }
 
-.scr-prob { display: flex; flex-direction: column; gap: 4px; }
-.scr-prob-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
-.scr-prob-head > span { font-size: 14px; color: var(--ink-2); }
-/* 점 100개 (25 × 4): 카드 폭을 꽉 채운다. 점 크기는 12px 로 두고 칸 간격이 늘어난다 (점이 커지면 카드가 높아져 스크롤이 생긴다) */
-.scr-dots { display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); justify-items: center; row-gap: 6px; margin: 14px 0 12px; }
-.scr-dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--border); }
-.scr-dots i.on { background: var(--fail); }
-.scr-prob p { margin: 0; font-size: 14px; color: var(--ink-3); }
+.scr-prob { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; }
+.scr-prob-big { display: block; margin: 6px 0 4px; font-size: 56px; font-weight: 700; line-height: 1.05; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.scr-prob-big.fail { color: var(--fail-text); }
+.scr-prob p { margin: 0; font-size: 15px; color: var(--ink-2); }
+.scr-prob p.scr-prob-avg { font-size: 17px; }
 
 /* =========================================================================
-   판단 근거 (거절 사유 표 + 판단 근거 카드를 한 장으로)
+   거절 사유 3가지 카드
    ========================================================================= */
-.st-key-scr-why { gap: 10px; padding: 20px 32px 16px; background: var(--card); border-radius: var(--radius-card); }
-.st-key-scr-why-head { justify-content: space-between; align-items: center; flex-wrap: nowrap; }
-.scr-why-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
-.scr-why-title h2 { margin: 0; padding: 0; font-size: 18px; font-weight: 700; line-height: 1.4; color: var(--ink); }
-.scr-why-title p { margin: 0; font-size: 14px; color: var(--ink-2); }
-.scr-why-title p b.fail { color: var(--fail-text); }
-.scr-why-title p b.ok { color: var(--ok-text); }
-.st-key-scr-why-head .stElementContainer:has(.stButton) { width: auto !important; flex: 0 0 auto; }
-.st-key-scr-why-xai button {
-  min-height: 0; height: auto; padding: 2px 0; border: 0; background: transparent; box-shadow: none;
-}
-.st-key-scr-why-xai button p { font-size: 14px; font-weight: 700; color: var(--accent); white-space: nowrap; }
-.st-key-scr-why-xai button:hover, .st-key-scr-why-xai button:focus { background: transparent; }
-.st-key-scr-why-xai button:hover p { color: var(--accent-hover); text-decoration: underline; }
+.scr-sec { margin: 6px 0 0; padding: 0 4px; font-size: 20px; font-weight: 700; line-height: 1.4; color: var(--ink); }
+.scr-rcs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.scr-rc { display: flex; flex-direction: column; padding: 24px 32px; }
+.scr-rc-rank { font-size: 13px; font-weight: 700; color: var(--ink-3); }
+.scr-rc h3 { margin: 8px 0 0; padding: 0; font-size: 22px; font-weight: 700; line-height: 1.35; color: var(--ink); }
+.scr-rc > strong { display: block; margin: 8px 0 18px; font-size: 44px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; color: var(--fail-text); font-variant-numeric: tabular-nums; }
+.scr-rc-bars { display: flex; flex-direction: column; gap: 10px; }
+.scr-rc-bar { display: grid; grid-template-columns: 112px minmax(0, 1fr) 80px; align-items: center; gap: 12px; font-size: 13px; color: var(--ink-3); }
+.scr-rc-bar i { display: block; height: 12px; border-radius: 6px; background: var(--fill); }
+.scr-rc-bar i b { display: block; height: 12px; border-radius: 6px; }
+.scr-rc-bar.me i b { background: var(--fail-text); }
+.scr-rc-bar.avg i b { background: #B0B8C1; }
+.scr-rc-bar em { font-style: normal; font-weight: 700; text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.scr-rc p { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--divider); font-size: 16px; line-height: 1.55; color: var(--ink-2); word-break: keep-all; }
+.scr-rc-empty { margin: 0; font-size: 15px; color: var(--ink-3); }
 
-.scr-why-group { display: flex; align-items: center; gap: 8px; padding: 12px 0 4px; }
-.scr-why-group:first-child { padding-top: 0; }
-.scr-why-cols .scr-why-group { padding: 0; }
-.scr-why-group i { width: 10px; height: 10px; border-radius: 3px; }
-.scr-why-group.up i { background: var(--risk-up); }
-.scr-why-group.down i { background: var(--risk-down); }
-.scr-why-group b { font-size: 14px; font-weight: 700; color: var(--ink); }
-.scr-why-group small { font-size: 13px; color: var(--ink-3); }
-
-.scr-why-row {
-  display: grid; grid-template-columns: minmax(0, 1fr) 100px 130px minmax(0, 2fr); column-gap: 24px;
-  align-items: center; min-height: 40px; border-bottom: 1px solid var(--divider);
-  font-size: 15px; color: var(--ink);
+/* =========================================================================
+   아래 칸: 승인되려면 · 판단 근거 자세히 (카드 전체가 버튼)
+   ========================================================================= */
+.st-key-scr-next { gap: 20px; }
+.st-key-scr-next > [data-testid="stLayoutWrapper"] { flex: 1 1 0; min-width: 0; }
+.st-key-scr-go-cf, .st-key-scr-go-xai {
+  position: relative; gap: 0; padding: 20px 32px; border-radius: var(--radius-card); background: var(--card); cursor: pointer;
 }
-.scr-why-row .num { text-align: right; font-variant-numeric: tabular-nums; }
-.scr-why-row b.num { font-weight: 700; }
-.scr-why-row .ref { color: var(--ink-3); }
-.scr-why-cols { min-height: 30px; border-bottom-color: var(--border); font-size: 12px; color: var(--ink-3); }
-.scr-why-bar { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.scr-why-bar i { height: 13px; min-width: 4px; border-radius: 4px; }
-.scr-why-bar b { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.scr-why-bar.up i { background: var(--fail-text); }
-.scr-why-bar.up b { color: var(--fail-text); }
-.scr-why-bar.down i { background: var(--risk-down); }
-.scr-why-bar.down b { color: var(--risk-down); }
-.scr-why-note { margin-left: auto; font-size: 13px; font-style: normal; color: var(--ink-3); }
-.scr-why-empty { margin: 0; font-size: 14px; color: var(--ink-3); }
+.st-key-scr-go-cf:hover, .st-key-scr-go-xai:hover { background: var(--fill); }
+.scr-act { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: center; }
+.scr-act b { grid-column: 1; font-size: 18px; font-weight: 700; color: var(--ink); }
+.scr-act span { grid-column: 1; margin-top: 2px; font-size: 15px; color: var(--ink-3); }
+.scr-act i { grid-column: 2; grid-row: 1 / span 2; font-style: normal; font-size: 22px; color: #B0B8C1; }
+/* 버튼은 카드 전체를 덮는 투명한 층 (글자는 위 HTML 이 보여 준다) */
+.st-key-scr-go-cf .stElementContainer:has(.stButton), .st-key-scr-go-xai .stElementContainer:has(.stButton) {
+  position: absolute; inset: 0; width: auto !important; margin: 0;
+}
+.st-key-scr-go-cf .stButton, .st-key-scr-go-xai .stButton,
+.st-key-scr-go-cf .stButton button, .st-key-scr-go-xai .stButton button { width: 100%; height: 100%; }
+.st-key-scr-go-cf .stButton button, .st-key-scr-go-xai .stButton button { opacity: 0; cursor: pointer; }
 
 @media (max-width: 1100px) {
-  .scr-top { grid-template-columns: minmax(0, 1fr); }
-  .scr-why-row { grid-template-columns: minmax(0, 1fr) 80px 110px minmax(0, 1.4fr); column-gap: 14px; }
+  .scr-top, .scr-rcs { grid-template-columns: minmax(0, 1fr); }
+  .scr-info { flex-wrap: wrap; row-gap: 12px; }
 }

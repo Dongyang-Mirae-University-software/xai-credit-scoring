@@ -3,7 +3,9 @@
 API 단위 (src/api/schemas.py):
 - 요청: DebtRatio·telecom_payment_rate·utility_payment_rate 는 % (서버가 ÷100), RevolvingUtilization 은 0~1
 - /explain 응답의 current_value·reference_value: 비율 변수는 0~1
+(streamlit 없이 import 된다 - 테스트에서 바로 쓴다)
 """
+import re
 
 # 화면에 보여줄 이름 (은행원 용어). 영어 코드 이름은 마우스 오버로 보여 준다.
 FEATURE_NAMES_KR = {
@@ -193,6 +195,41 @@ def euro(word):
         return "로"
     batchim = (ord(last) - ord("가")) % 28
     return "로" if batchim in (0, 8) else "으로"
+
+
+_FORMAL = {"적어요": "적습니다", "많아요": "많습니다", "낮아요": "낮습니다", "높아요": "높습니다"}
+
+
+def reason_sentence_formal(feature, current, reference):
+    """고객 심사 결과 화면의 거절 사유 한 줄 (고객에게 그대로 안내하는 말투, #213).
+    예: '정기결제가 2건으로 평균보다 적습니다.' 평균은 /explain 의 동일 연령대 평균."""
+    if current is None:
+        return ""
+    word = name(feature)
+    now = fmt_value(feature, current)
+    subject = f"{word}{josa(word, '이', '가')} {now}"
+    if reference is None:
+        return f"{subject}입니다."
+    compare = _compare_word(feature, float(current), float(reference))
+    if compare == "같아요":
+        return f"{subject}{euro(now)} 평균과 같습니다."
+    return f"{subject}{euro(now)} 평균보다 {_FORMAL[compare]}."
+
+
+# 사이드바 모델 이름: 'lightgbm_is_unbalance_integrated_v1.0' → 'LightGBM v1.0' + '통합 피처 · is_unbalance' (#213)
+_ALGORITHMS = {"lightgbm": "LightGBM", "lgbm": "LightGBM", "xgboost": "XGBoost", "xgb": "XGBoost",
+               "lr": "Logistic Regression", "logistic": "Logistic Regression"}
+_FEATURE_SETS = {"integrated": "통합 피처", "traditional": "전통 피처", "alternative": "대안 피처"}
+_MODEL_NAME = re.compile(r"([a-z]+)_(.+)_(integrated|traditional|alternative)_v([\d.]+)")
+
+
+def model_label(version):
+    """모델 버전 이름 → (굵게 보일 이름, 작은 설명). 모양이 다르면 (원래 이름, '')."""
+    m = _MODEL_NAME.fullmatch(version or "")
+    if not m:
+        return version or "-", ""
+    algorithm, technique, feature_set, number = m.groups()
+    return f"{_ALGORITHMS.get(algorithm, algorithm)} v{number}", f"{_FEATURE_SETS[feature_set]} · {technique}"
 
 
 def _compare_word(feature, current, reference):

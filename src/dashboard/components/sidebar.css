@@ -79,6 +79,9 @@ section[data-testid="stSidebar"] [data-testid="stElementContainer"]:has(.sb-stat
 .sb-state.wait { color: #163A9E; }
 .sb-state.wait::before { background: var(--accent); }
 .sb-row b.muted { color: var(--ink-3); }
+/* 모델: 'LightGBM v1.0' 굵게 + 아래 작은 설명 (전체 이름은 마우스를 올리면, #213) */
+.sb-model { display: flex; flex-direction: column; align-items: flex-end; min-width: 0; text-align: right; }
+.sb-sub { margin-top: 2px; font-size: 12px; color: var(--ink-3); white-space: nowrap; }
 
 /* 헤더(고정 배치) 조각은 사이드바 흐름에서 빼서 메뉴 위에 간격이 생기지 않게 */
 section[data-testid="stSidebar"] .stElementContainer:has(.hdr),

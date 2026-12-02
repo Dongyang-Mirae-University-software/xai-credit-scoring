@@ -9,14 +9,12 @@
 - 로고 · 사이드바 '고객 심사' → 언제나 1/3
 """
 import math
-import re
 from html import escape
 from pathlib import Path
 
 import streamlit as st
 
 import api_client
-import config
 import features as F
 from components import connection
 from components import customer_form as CF
@@ -24,15 +22,14 @@ from components import ui
 from components.api_error import api_error_html
 
 CSS_PATH = Path(__file__).with_suffix(".css")
-REASON_LIMIT = 5  # 판단 근거 첫 묶음 (거절 사유 · 승인 요인 Top 5)
-OTHER_LIMIT = 2   # 판단 근거 둘째 묶음 (반대 방향 정보 중 영향이 큰 것)
+# 결과 화면의 거절 사유 개수. 과제 노션 「신용 거절 시 최소 3가지 이상 주요 사유를 제시」.
+# 고객에게 안내할 주요 사유만 두고, Top 5 · SHAP 기여도는 XAI 분석에서 본다 (#213)
+REASON_LIMIT = 3
 
 # 등급 → 위험도 (A·B 저위험 / C 중위험 / D·E 고위험) → 색 (ok / mid / fail)
 GRADE_RISK = {"A": "low", "B": "low", "C": "mid", "D": "high", "E": "high"}
 RISK_LABELS = {"low": "저위험", "mid": "중위험", "high": "고위험"}
 RISK_TONE = {"low": "ok", "mid": "mid", "high": "fail"}
-CONTRIBUTION_SUFFIX = re.compile(r"\s*\(기여도:\s*[-+−]?[\d.]+\)\s*$")
-
 
 
 # ---------------------------------------------------------------------------
@@ -44,18 +41,21 @@ def _start_view():
 
 
 # ---------------------------------------------------------------------------
-# 결과 화면 (2안): 위 두 칸 (계기판 · 판정 / 연체 확률) + 판단 근거 한 장
+# 결과 화면 (#213): 고객 정보 카드 → 계기판 · 판정 / 연체 확률 → 거절 사유 3가지 → 승인되려면 · 판단 근거 자세히
 # ---------------------------------------------------------------------------
-def _summary_html(profile, result):
-    """제목 아래 한 줄: 이름 · 나이 · 성별 · 월 소득 · 부채비율 · 연체 · 고객 유형."""
+def _info_html(profile, result):
+    """고객 정보 카드: 고객 · 나이 · 성별 · 월소득 · 부채비율 · 연체 기록 · 고객 유형."""
     counts = [profile[f] for f, _ in CF.DELINQUENCY_FIELDS if profile[f] is not None]  # None = 기록 없음
     late = sum(int(c) for c in counts)
-    parts = [profile.get("name") or "고객", f'{profile["age"]}세', profile.get("gender"),
-             f'월 소득 {profile["MonthlyIncome"] / 10_000:,.0f}만원', f'부채비율 {profile["DebtRatio"]:.0f}%',
-             f"연체 {late}회" if late else ("연체 기록 없음" if not counts else "연체 없음")]
-    kind = "씬파일러" if result.get("is_thin_filer") else "일반 고객"
-    return ('<p class="scr-summary">' + " · ".join(escape(str(p)) for p in parts if p)
-            + f' · <b>{kind}</b></p>')
+    age_gender = " · ".join(str(p) for p in (f'{profile["age"]}세', profile.get("gender")) if p)
+    cells = [("고객", profile.get("name") or "-"), ("나이 · 성별", age_gender),
+             ("월소득", f'{profile["MonthlyIncome"] / 10_000:,.0f}만원'), ("부채비율", f'{profile["DebtRatio"]:.0f}%'),
+             ("연체 기록", f"{late}회" if late else ("기록 없음" if not counts else "없음"))]
+    html = "".join(f'<div class="scr-info-cell"><span>{k}</span><b>{escape(str(v))}</b></div>' for k, v in cells)
+    thin = result.get("is_thin_filer")
+    html += (f'<div class="scr-info-cell"><span>고객 유형</span>'
+             f'<b class="{"accent" if thin else ""}">{"씬파일러" if thin else "일반 고객"}</b></div>')
+    return f'<section class="scr-card scr-info">{html}</section>'
 
 
 def _health():
@@ -150,7 +150,7 @@ def _gauge(score, grade, approval_score):
 
 
 def _decision_html(result, explain):
-    """위 두 칸: 왼쪽 계기판 + 판정 · 신용 점수 · 승인 기준과의 차이 · 리스크 등급, 오른쪽 연체 확률 + 점 100개."""
+    """위 두 칸: 왼쪽 계기판 + 판정 · 신용 점수 · 승인 기준과의 차이 · 리스크 등급, 오른쪽 연체 확률."""
     approved = result["approval_status"] == "APPROVED"
     tone = "ok" if approved else "fail"
     grade, score, prob = result["risk_grade"], result["credit_score"], result["default_probability"]
@@ -176,7 +176,6 @@ def _decision_html(result, explain):
     if threshold is not None:
         avg += (" · " if avg else "") + f"승인 기준 {threshold * 100:.0f}% 미만"
     count = round(prob * 100)
-    dots = "".join(f'<i class="{"on" if i < count else ""}"></i>' for i in range(100))
     return f"""
     <div class="scr-top">
       <section class="scr-card scr-judge">
@@ -190,122 +189,47 @@ def _decision_html(result, explain):
       </section>
       <section class="scr-card scr-prob">
         <span class="scr-label">연체 확률</span>
-        <div class="scr-prob-head"><strong class="scr-big {'' if approved else 'fail'}">{prob * 100:.1f}%</strong>
-          <span>{avg}</span></div>
-        <div class="scr-dots" role="img" aria-label="100명 중 {count}명">{dots}</div>
+        <strong class="scr-prob-big {'' if approved else 'fail'}">{prob * 100:.1f}%</strong>
+        <p class="scr-prob-avg">{avg}</p>
         <p>비슷한 고객 100명 중 약 {count}명이 2년 안에 연체할 수준이에요</p>
       </section>
     </div>"""
 
 
-def _reason_text(reason):
-    """거절 사유 문장 (대안정보는 XAI 분석 · 3/3 과 같은 원천 기록 모양으로). 안내문 복사에 쓴다."""
-    return F.reason_sentence(reason["feature"], reason.get("current_value"), reason.get("reference_value"),
-                             CONTRIBUTION_SUFFIX.sub("", reason.get("explanation") or ""))
+def _bar(label, value, top, feature, cls):
+    """사유 카드의 비교 막대 한 줄 (이 고객 / 동일 연령대 평균). 두 값 중 큰 쪽이 100%."""
+    width = max(abs(float(value)) / top * 100, 2)
+    return (f'<div class="scr-rc-bar {cls}"><span>{label}</span><i><b style="width:{width:.1f}%"></b></i>'
+            f'<em>{escape(F.fmt_value(feature, value))}</em></div>')
 
 
-# /predict 요청은 % 로 보내고 /explain 의 current_value 는 0~1 로 오는 칸
-PERCENT_FIELDS = {"DebtRatio", "telecom_payment_rate", "utility_payment_rate"}
+def _reasons_html(explain):
+    """거절 사유 3가지 카드: 사유 순위 · 묶음 / 항목 이름 / 이 고객 값 / 평균과 비교 막대 / 고객 안내 문장."""
+    cards = []
+    for i, r in enumerate((explain.get("rejection_reasons") or [])[:REASON_LIMIT], 1):
+        feature, current, reference = r["feature"], r.get("current_value"), r.get("reference_value")
+        bars = ""
+        if current is not None and reference is not None:
+            top = max(abs(float(current)), abs(float(reference))) or 1
+            bars = (f'<div class="scr-rc-bars">{_bar("이 고객", current, top, feature, "me")}'
+                    f'{_bar("동일 연령대 평균", reference, top, feature, "avg")}</div>')
+        cards.append(
+            f'<article class="scr-card scr-rc"><span class="scr-rc-rank">사유 {i} · '
+            f'{F.GROUP_LABELS[F.group_of(feature)]}</span><h3>{escape(F.name(feature))}</h3>'
+            f'<strong>{escape(F.fmt_value(feature, current))}</strong>{bars}'
+            f'<p>{escape(F.reason_sentence_formal(feature, current, reference))}</p></article>')
+    if not cards:
+        return '<p class="scr-rc-empty">거절 사유를 받지 못했어요</p>'
+    return f'<div class="scr-rcs">{"".join(cards)}</div>'
 
 
-def _risk_shap(explain, reason):
-    """연체 위험 기준 SHAP 기여도 (양수 = 위험 증가). shap_values 가 연체 쪽 값이라 그것을 쓰고,
-    없으면 rejection_reasons 의 승인 쪽 값(shap_contribution)을 뒤집는다."""
-    value = (explain.get("shap_values") or {}).get(reason["feature"])
-    if value is None and reason.get("shap_contribution") is not None:
-        value = -reason["shap_contribution"]
-    return value
-
-
-def _row_from_shap(explain, profile, feature):
-    """shap_values 의 변수 한 줄: 값은 /explain 이 준 것(거절 사유 · 승인 요인)이 있으면 그것, 없으면 입력값."""
-    for known in (explain.get("rejection_reasons") or []) + (explain.get("top_factors") or []):
-        if known.get("feature") == feature:
-            return known
-    current = profile.get(feature)
-    if current is not None and feature in PERCENT_FIELDS:
-        current = current / 100
-    return {"feature": feature, "current_value": current, "reference_value": None}
-
-
-def _shap_side(explain, profile, up, limit):
-    """shap_values 에서 위험을 높인(up) / 낮춘 변수 중 영향이 큰 것 limit 개."""
-    items = [(f, v) for f, v in (explain.get("shap_values") or {}).items() if (v > 0 if up else v < 0)]
-    items.sort(key=lambda x: -abs(x[1]))
-    return [_row_from_shap(explain, profile, f) for f, _ in items[:limit]]
-
-
-def _why_groups(explain, profile, approved):
-    """판단 근거 두 묶음 [(kind, 제목, 덧말, 줄)]. 거절: 위험을 높인 정보(거절 사유 Top 5) → 낮춘 정보 2개.
-    승인: 순서를 바꿔 낮춘 정보(Top 5) → 높인 정보 2개."""
-    if approved:
-        downs = explain.get("top_factors") or _shap_side(explain, profile, False, REASON_LIMIT)
-        ups = (explain.get("rejection_reasons") or [])[:OTHER_LIMIT] or _shap_side(explain, profile, True, OTHER_LIMIT)
-        return [("down", "위험을 낮춘 정보", f"승인 요인 Top {REASON_LIMIT}", downs[:REASON_LIMIT]),
-                ("up", "위험을 높인 정보", "", ups)]
-    ups = (explain.get("rejection_reasons") or [])[:REASON_LIMIT]
-    return [("up", "위험을 높인 정보", f"거절 사유 Top {REASON_LIMIT}", ups),
-            ("down", "위험을 낮춘 정보", "", _shap_side(explain, profile, False, OTHER_LIMIT))]
-
-
-def _why_html(explain, profile, result, approved):
-    """판단 근거 표: 묶음별 항목 / 이 고객 / 동일 연령대 평균 / 영향 (SHAP) 막대 + 값, 마지막 묶음 제목 줄에 나머지 합계."""
-    groups = _why_groups(explain, profile, approved)
-    values = {r["feature"]: _risk_shap(explain, r) for _, _, _, rows in groups for r in rows}
-    peak = max((abs(v) for v in values.values() if v is not None), default=0) or 1
-    rest = {f: v for f, v in (explain.get("shap_values") or {}).items() if f not in values}
-    note = ""
-    if rest:
-        total = sum(rest.values())
-        note = (f'<em class="scr-why-note">나머지 정보 {len(rest)}개는 영향이 작아요 '
-                f'(합계 {"+" if total >= 0 else "-"}{abs(total):.2f})</em>')
-    shown = [g for g in groups if g[3]]
-    cols = '<span class="num">이 고객</span><span class="num">동일 연령대 평균</span><span>영향 (SHAP)</span>'
-    body = ""
-    for i, (kind, title, sub, rows) in enumerate(shown):
-        sub_html = f"<small>· {sub}</small>" if sub else ""
-        label = f'<i></i><b>{title}</b>{sub_html}'
-        if i == 0:  # 첫 묶음 제목은 열 이름 줄의 '항목' 칸에 (따로 한 줄을 쓰지 않아 한 화면에 들어간다)
-            body += f'<div class="scr-why-row scr-why-cols"><span class="scr-why-group {kind}">{label}</span>{cols}</div>'
-        else:  # 나머지 합계는 마지막 묶음 제목 줄 오른쪽에
-            body += f'<div class="scr-why-group {kind}">{label}{note if i == len(shown) - 1 else ""}</div>'
-        for r in rows:
-            v = values.get(r["feature"])
-            bar = ""
-            if v is not None:
-                tone = "up" if v >= 0 else "down"
-                bar = (f'<span class="scr-why-bar {tone}"><i style="width:{abs(v) / peak * 82:.1f}%"></i>'
-                       f'<b>{"+" if v >= 0 else "-"}{abs(v):.2f}</b></span>')
-            ref = r.get("reference_value")
-            body += (f'<div class="scr-why-row"><span>{escape(F.name(r["feature"]))}</span>'
-                     f'<b class="num">{F.fmt_value(r["feature"], r.get("current_value"))}</b>'
-                     f'<span class="num ref">{F.fmt_value(r["feature"], ref) if ref is not None else ""}</span>'
-                     f'{bar}</div>')
-    if not body:
-        body = '<p class="scr-why-empty">판단 근거를 받지 못했어요</p>'
-    elif len(shown) == 1 and note:
-        body += f'<div class="scr-why-group">{note}</div>'
-    return f'<div class="scr-why-table" role="table" aria-label="판단 근거">{body}</div>'
-
-
-def _why_intro(explain, result):
-    base = explain.get("base_value")
-    if base is None:
-        return "연체 확률이 어떻게 정해졌는지 보여 줘요."
-    avg, prob = 1 / (1 + math.exp(-base)), result["default_probability"]
-    tone = "ok" if result["approval_status"] == "APPROVED" else "fail"
-    return (f'연체 확률이 평균 고객 {avg * 100:.0f}%에서 이 고객 <b class="{tone}">{prob * 100:.0f}%</b>로 '
-            f'{"올라간" if prob >= avg else "내려간"} 이유예요.')
-
-
-def _notice(profile, explain):
-    """안내문 복사 글: 거절 사유 Top 5."""
-    reasons = (explain.get("rejection_reasons") or [])[:REASON_LIMIT]
-    return "\n".join(
-        [f"[대출 심사 결과 안내] {profile['name'] + ' ' if profile.get('name') else ''}고객님",
-         "고객님의 대출 신청은 아래 사유로 승인되지 않았습니다.", ""]
-        + [f"{i}. {F.name(r['feature'])}: {_reason_text(r)}" for i, r in enumerate(reasons, 1)]
-        + ["", config.DISCLAIMER])
+def _action(key, title, desc, tab):
+    """아래 칸 하나: 카드 전체가 버튼 (누르면 이 고객의 XAI 분석 해당 탭으로)."""
+    with st.container(key=key):
+        st.html(f'<div class="scr-act"><b>{title}</b><span>{desc}</span><i aria-hidden="true">→</i></div>')
+        if st.button(title, key=f"{key}-btn"):
+            st.session_state["xai_tab"] = tab
+            st.switch_page("views/xai.py")
 
 
 def _result_view():
@@ -317,30 +241,31 @@ def _result_view():
     except Exception as e:
         explain, explain_error = {}, e
 
-    # 머리: 제목 + 고객 한 줄 요약 (왼쪽), 안내문 복사(거절) · 정보 수정 · 상담 마치기 (오른쪽)
-    with st.container(key="scr-result-head", horizontal=True, vertical_alignment="bottom"):
-        st.html(f'<div class="ui-page-head"><div><h1>심사 결과</h1>{_summary_html(profile, result)}</div></div>')
+    # 머리: 제목 (왼쪽), 정보 수정 · 상담 마치기 (오른쪽)
+    with st.container(key="scr-result-head", horizontal=True, vertical_alignment="center"):
+        st.html('<div class="ui-page-head"><div><h1>심사 결과</h1></div></div>')
         with st.container(key="scr-result-actions", horizontal=True, gap="small"):
-            if not approved and explain.get("rejection_reasons"):
-                with st.container(key="scr-copy"):
-                    ui.copy_button("안내문 복사", _notice(profile, explain), height=44, cls="lg")
             st.button("정보 수정", key="scr-edit", on_click=CF.edit, args=(profile,),
                       disabled=connection.is_down())
             st.button("상담 마치기", key="scr-end", on_click=CF.end_consult)
 
-    st.html(_decision_html(result, explain))
+    st.html(_info_html(profile, result) + _decision_html(result, explain))
 
-    # 판단 근거: 거절 사유 표와 판단 근거 카드를 한 장으로. 오른쪽 위 링크는 이 고객의 XAI 분석
-    with st.container(key="scr-why"):
-        with st.container(key="scr-why-head", horizontal=True, vertical_alignment="top"):
-            st.html(f'<div class="scr-why-title"><h2>판단 근거</h2><p>{_why_intro(explain, result)}</p></div>')
-            go_xai = st.button("SHAP Waterfall 크게 보기 →", key="scr-why-xai")
+    # 거절 사유 3가지 (승인 고객은 없음). 승인 이유는 고객에게 안내할 의무가 없어 XAI 분석에서만 본다
+    if not approved:
         if explain_error is not None:
             st.html(api_error_html("POST /explain", explain_error, "banner"))
         else:
-            st.html(_why_html(explain, profile, result, approved))
-    if go_xai:
-        st.switch_page("views/xai.py")
+            st.html(f'<h2 class="scr-sec">거절 사유 {REASON_LIMIT}가지</h2>{_reasons_html(explain)}')
+
+    with st.container(key="scr-next", horizontal=True, gap=None):
+        if not approved:
+            _action("scr-go-cf", "승인되려면", "바꿀 수 있는 정보와 바꾼 뒤의 점수", "승인되려면")
+            _action("scr-go-xai", "판단 근거 자세히", "거절 사유 5가지 전체 · 사유별 영향 크기 · SHAP Waterfall",
+                    "거절 사유 Top 5")
+        else:
+            _action("scr-go-xai", "판단 근거 자세히", "연체 확률이 정해진 과정 · SHAP Waterfall · 모델이 보는 정보",
+                    "연체 확률이 정해진 과정")
 
 
 # ---------------------------------------------------------------------------

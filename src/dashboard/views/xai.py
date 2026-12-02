@@ -544,7 +544,9 @@ else:
         names = ["요약", "거절 사유 Top 5" if rejected else "위험을 높인 정보 Top 5"]
         names += ["승인되려면"] if rejected else []
         names += ["연체 확률이 정해진 과정", "모델이 중요하게 보는 정보"]
-        tabs = dict(zip(names, st.tabs(names)))
+        # 고객 심사 결과 화면의 '승인되려면' · '판단 근거 자세히' 로 왔으면 그 탭을 먼저 연다 (#213)
+        wanted = st.session_state.pop("xai_tab", None)
+        tabs = dict(zip(names, st.tabs(names, default=wanted if wanted in names else None)))
         with tabs["요약"]:
             st.html(_overview_tab(explain, entry))
         with tabs[names[1]]:
