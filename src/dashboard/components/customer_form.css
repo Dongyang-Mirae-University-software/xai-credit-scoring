@@ -1,5 +1,11 @@
 /* 고객 심사 1/3 본인 확인 · 2/3 신청 정보 · 3/3 정보 확인 */
 
+/* 1/3 · 2/3 · 동의 · 불러오기: 카드를 본문 세로 가운데로 (#215).
+   본문은 면책 줄을 바닥에 붙이는 세로 flex(app.css) 라, 카드 묶음에도 margin-top: auto 를 주면 남는 공간이 위 · 아래로 반씩 */
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > :has(.st-key-idn-card, .st-key-apl-card, .st-key-agr-card, .ld-card) {
+  margin-top: auto;
+}
+
 /* ---------- 1/3 본인 확인 ---------- */
 .st-key-idn-card, .st-key-idn-samples, .st-key-apl-card {
   width: 100%; max-width: 600px; margin: 0 auto; box-sizing: border-box;
