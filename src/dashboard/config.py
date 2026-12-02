@@ -24,10 +24,10 @@ SCREENING_LOADING_SECONDS = float(os.getenv("SCREENING_LOADING_SECONDS", "3"))
 # 여기 두지 않고 API(/health 의 grade_scale·score_range·approval_score, src/api/model.py)에서 받는다
 
 # ---- XAI 분석 화면 표시용 값 ----
-# 거절 사유 카드의 위험 표시: 부도 쪽 SHAP 값(log-odds)이 이 값 이상이면 고위험 / 중위험, 그 아래는 저위험
+# 거절 사유 카드의 위험 표시: 연체 쪽 SHAP 값(log-odds)이 이 값 이상이면 고위험 / 중위험, 그 아래는 저위험
 XAI_RISK_HIGH = float(os.getenv("XAI_RISK_HIGH", "0.7"))
 XAI_RISK_MID = float(os.getenv("XAI_RISK_MID", "0.4"))
 # Waterfall에 따로 보여줄 변수 수 (나머지는 '기타 N개 변수'로 합침)
 WATERFALL_MAX_DISPLAY = int(os.getenv("WATERFALL_MAX_DISPLAY", "8"))
-# 가법성 검증 허용 오차: |sigmoid(base + Σφ) - /predict 부도 확률|
+# 가법성 검증 허용 오차: |sigmoid(base + Σφ) - /predict 연체 확률|
 ADDITIVITY_TOLERANCE = float(os.getenv("ADDITIVITY_TOLERANCE", "0.005"))

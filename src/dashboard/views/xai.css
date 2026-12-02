@@ -1480,7 +1480,7 @@ div[role="dialog"]:has(.xai-find-sub) [data-testid="stFormSubmitButton"] button 
 [data-testid="stTabs"] .xai-rr-row b.num, [data-testid="stTabs"] .xai-rr-ref { font-size: 17px; }
 [data-testid="stTabs"] .xai-rr-bar strong { font-size: 16px; }
 [data-testid="stTabs"] .xai-rank { width: 32px; height: 32px; font-size: 15px; }
-/* 부도 확률이 정해진 과정 (Waterfall) */
+/* 연체 확률이 정해진 과정 (Waterfall) */
 .xai-wf-card .wf-track { height: 34px; }
 .xai-wf-card .wf-track .bar { top: 6px; height: 22px; }
 .xai-wf-card .wf-track .link { top: 28px; height: 12px; }
@@ -1569,7 +1569,7 @@ div[role="dialog"]:has(.xai-find-sub) [data-testid="stFormSubmitButton"] button 
 .xr-bar strong.down { color: var(--risk-down); }
 @media (max-width: 1100px) { .xr > li { grid-template-columns: 32px minmax(0, 1fr) 110px; } .xr-bar { grid-column: 2 / -1; } }
 
-/* ========== 부도 확률이 정해진 과정 (토스식): 큰 한 줄 머리 + 넓은 Waterfall ========== */
+/* ========== 연체 확률이 정해진 과정 (토스식): 큰 한 줄 머리 + 넓은 Waterfall ========== */
 .xai-wf-card { display: flex; flex-direction: column; gap: 18px; padding: 26px 30px; }
 .wf2-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
 .wf2-head h3 { margin: 0; padding: 0; font-size: 26px; font-weight: 700; line-height: 1.35; letter-spacing: -0.02em; color: var(--ink); }

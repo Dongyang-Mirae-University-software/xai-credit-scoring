@@ -1,7 +1,7 @@
 """XAI 분석 페이지 (디자인 05)
 
-결론(한 줄 요약·부도 확률) → 근거(거절 사유 Top 5 · 거절이면 승인되려면) → 상세(SHAP Waterfall · SHAP Summary).
-기여도는 모두 '부도 위험' 기준: + 는 위험을 높였다, - 는 낮췄다.
+결론(한 줄 요약·연체 확률) → 근거(거절 사유 Top 5 · 거절이면 승인되려면) → 상세(SHAP Waterfall · SHAP Summary).
+기여도는 모두 '연체 위험' 기준: + 는 위험을 높였다, - 는 낮췄다.
 (POST /explain 의 rejection_reasons[].shap_contribution 은 승인 쪽 기준(음수)이라 부호를 뒤집어 보여 준다.)
 """
 import base64
@@ -194,10 +194,10 @@ def _overview_tab(explain, entry):
     top = max([abs(v) for _, v in ups[:3] + downs[:3]] or [1]) or 1
     if approved:
         reason = (f"{_pair([F.name(f) for f, _ in downs[:2]])} 승인에 가장 크게 기여했어요." if downs
-                  else "부도 위험을 크게 높인 정보 없이 승인 기준을 통과했어요.")
+                  else "연체 위험을 크게 높인 정보 없이 승인 기준을 통과했어요.")
     else:
         reason = (f"{_pair([F.name(f) for f, _ in ups[:2]])} 거절의 가장 큰 이유예요." if ups
-                  else "부도 확률이 승인 기준을 넘었어요.")
+                  else "연체 확률이 승인 기준을 넘었어요.")
     prob, base = result["default_probability"], explain.get("base_value")
     avg = _sigmoid(base) if base is not None else None
     avg_mark = (f'<i class="avg" style="left:{avg * 100:.1f}%"></i>'
@@ -215,7 +215,7 @@ def _overview_tab(explain, entry):
         <h2>{escape(name)}님은 이번 심사에서 {"승인됐어요" if approved else "거절됐어요"}</h2>
         <p class="xs-reason">{escape(reason)}</p>
         <div class="xs-figs">
-          <div class="xs-prob"><span>부도 확률</span><strong class="{tone}">{_pct(prob)}</strong>
+          <div class="xs-prob"><span>연체 확률</span><strong class="{tone}">{_pct(prob)}</strong>
             <div class="xs-track"><em class="{tone}" style="width:{prob * 100:.1f}%"></em>{avg_mark}</div></div>
           <div class="xs-score"><span>신용 점수</span><strong>{result["credit_score"]}<small>점</small></strong></div>
         </div>
@@ -244,11 +244,11 @@ def _summary_html(explain, result):
     if approved and downs:
         line = f"{escape(_pair([F.name(f) for f, _ in downs[:2]]))}<br>승인에 가장 크게 기여했어요."
     elif approved:
-        line = "부도 위험을 크게 높인 정보 없이<br>승인 기준을 통과했어요."
+        line = "연체 위험을 크게 높인 정보 없이<br>승인 기준을 통과했어요."
     elif ups:
         line = f"{escape(_pair([F.name(f) for f, _ in ups[:2]]))}<br>거절의 가장 큰 이유예요."
     else:
-        line = "부도 확률이 승인 기준을 넘었어요."
+        line = "연체 확률이 승인 기준을 넘었어요."
 
     prob = result["default_probability"]
     base = explain.get("base_value")
@@ -260,7 +260,7 @@ def _summary_html(explain, result):
     return f"""
     <section class="xai-summary">
       <div class="xai-summary-main"><span>한 줄 요약</span><p>{line}</p></div>
-      <div class="xai-metric"><span>부도 확률</span>
+      <div class="xai-metric"><span>연체 확률</span>
         <strong class="{'' if approved else 'fail'}">{_pct(prob)}</strong><small>{avg}</small></div>
       <div class="xai-metric"><span>위험을 높인 정보</span><strong>{len(ups)}개</strong>
         <small>이 중 대안 데이터 {n_alt}개</small></div>
@@ -281,8 +281,8 @@ def _reasons(explain, result, name=None):
     reasons = explain.get("rejection_reasons") or []
     approved = result["approval_status"] == "APPROVED"
     title = "위험을 높인 정보 Top 5" if approved else "거절 사유 Top 5"
-    sub = ("승인됐지만 부도 위험을 높인 정보예요." if approved
-           else "부도 위험을 가장 크게 높인 순서예요. 설명 문장은 고객 안내에 그대로 쓸 수 있어요.")
+    sub = ("승인됐지만 연체 위험을 높인 정보예요." if approved
+           else "연체 위험을 가장 크게 높인 순서예요. 설명 문장은 고객 안내에 그대로 쓸 수 있어요.")
     with st.container(key="xai-reasons-head", horizontal=True, vertical_alignment="bottom"):
         st.html(ui.section_head(title, sub))
         if not approved and reasons:
@@ -295,7 +295,7 @@ def _reasons(explain, result, name=None):
             with st.container(key="xai-copy"):
                 ui.copy_button("안내문 복사", notice)
 
-    phis = [-r["shap_contribution"] for r in reasons]  # 부도 위험 기준으로 뒤집는다
+    phis = [-r["shap_contribution"] for r in reasons]  # 연체 위험 기준으로 뒤집는다
     top = max([abs(p) for p in phis] or [1]) or 1
     def ref_text(r):
         ref = r.get("reference_value")
@@ -316,7 +316,7 @@ def _reasons(explain, result, name=None):
       </li>""" for i, (r, phi) in enumerate(zip(reasons, phis), 1))
     st.html(f"""
     <ol class="xr" aria-label="{title}">{rows or '<li class="xai-empty">표시할 사유가 없어요</li>'}</ol>
-    <p class="xai-note">막대와 숫자는 부도 위험을 얼마나 높였는지예요 (SHAP 기여도, 클수록 위험이 커요).</p>""")
+    <p class="xai-note">막대와 숫자는 연체 위험을 얼마나 높였는지예요 (SHAP 기여도, 클수록 위험이 커요).</p>""")
 
 
 # ---------------------------------------------------------------------------
@@ -386,12 +386,12 @@ def _waterfall(explain, entry):
     <div class="wf2-head">
       <div>
         <h3>평균 고객 <b>{_pct(_sigmoid(base))}</b><span class="wf2-arrow">→</span>{who_full} <b class="{'ok' if approved else 'fail'}">{_pct(prob)}</b></h3>
-        <p>평균 고객에서 출발해, 정보 하나하나가 부도 위험을 더하고 뺐어요. 높인 정보 {n_up}개 · 낮춘 정보 {n_down}개</p>
+        <p>평균 고객에서 출발해, 정보 하나하나가 연체 위험을 더하고 뺐어요. 높인 정보 {n_up}개 · 낮춘 정보 {n_down}개</p>
       </div>
       <div class="wf2-legend"><span><i class="up"></i>위험 증가</span><span><i class="down"></i>위험 감소</span></div>
     </div>
     <div class="wf" role="img" aria-label="SHAP 워터폴 플롯: 평균 {base:.2f}에서 이 고객 {fx:.2f}까지">{"".join(html)}</div>
-    <p class="wf2-note">SHAP Waterfall Plot · 가로축은 SHAP 값(log-odds)이에요. 오른쪽으로 갈수록 부도 위험이 커요.</p>"""
+    <p class="wf2-note">SHAP Waterfall Plot · 가로축은 SHAP 값(log-odds)이에요. 오른쪽으로 갈수록 연체 위험이 커요.</p>"""
 
 
 def _dot_color(t):
@@ -483,7 +483,7 @@ def _beeswarm(summary, reason_features):
 
 
 def _waterfall_tab(explain, entry):
-    """탭: 부도 확률이 정해진 과정 (SHAP Waterfall). 제목 · 설명은 카드 안 머리 한 줄로."""
+    """탭: 연체 확률이 정해진 과정 (SHAP Waterfall). 제목 · 설명은 카드 안 머리 한 줄로."""
     st.html(f'<div class="xai-card xai-wf-card">{_waterfall(explain, entry)}</div>')
 
 
@@ -543,7 +543,7 @@ else:
         rejected = entry["result"]["approval_status"] != "APPROVED"
         names = ["요약", "거절 사유 Top 5" if rejected else "위험을 높인 정보 Top 5"]
         names += ["승인되려면"] if rejected else []
-        names += ["부도 확률이 정해진 과정", "모델이 중요하게 보는 정보"]
+        names += ["연체 확률이 정해진 과정", "모델이 중요하게 보는 정보"]
         tabs = dict(zip(names, st.tabs(names)))
         with tabs["요약"]:
             st.html(_overview_tab(explain, entry))
@@ -552,7 +552,7 @@ else:
         if rejected:
             with tabs["승인되려면"]:
                 counterfactual.render(customer_id, entry["payload"], entry["result"])
-        with tabs["부도 확률이 정해진 과정"]:
+        with tabs["연체 확률이 정해진 과정"]:
             _waterfall_tab(explain, entry)
         with tabs["모델이 중요하게 보는 정보"]:
             _summary_tab({r["feature"] for r in explain.get("rejection_reasons") or []})
