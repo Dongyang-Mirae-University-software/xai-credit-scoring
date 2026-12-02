@@ -1,7 +1,7 @@
 """대시보드 거절 사유 문장: 모든 칸을 화면 이름 · 해요체로 (#200)"""
 import pytest
 
-from src.dashboard.features import reason_sentence
+from src.dashboard.features import model_label, reason_sentence, reason_sentence_formal
 
 API = '{} 대비 높습니다'  # API 문장은 쓰지 않는지 확인용
 
@@ -34,3 +34,27 @@ def test_without_reference_and_without_value():
     assert reason_sentence('DebtRatio', 0.58, None, 'x') == '부채비율이 58%예요'
     assert reason_sentence('NumberOfTimes90DaysLate', 3, None, 'x') == '90일 이상 연체 횟수가 3회예요'
     assert reason_sentence('DebtRatio', None, 0.35, 'API 문장') == 'API 문장'
+
+
+# ---- 고객 심사 결과 화면 (#213): 고객에게 안내하는 '~습니다' 문장, 사이드바 모델 이름 ----
+@pytest.mark.parametrize('feature, current, reference, expected', [
+    ('regular_payment_count', 2, 11, '정기결제가 2건으로 평균보다 적습니다.'),
+    ('spending_consistency', 45, 89, '소비 일관성이 45점으로 평균보다 낮습니다.'),
+    ('RevolvingUtilizationOfUnsecuredLines', 0.89, 0.48, '신용한도 사용률이 89%로 평균보다 높습니다.'),
+    ('NumberOfTimes90DaysLate', 2, 0.1, '90일 이상 연체 횟수가 2회로 평균보다 많습니다.'),
+    ('DebtRatio', 0.35, 0.35, '부채비율이 35%로 평균과 같습니다.'),
+    ('DebtRatio', 0.58, None, '부채비율이 58%입니다.'),
+    ('DebtRatio', None, 0.35, ''),
+])
+def test_formal_sentence(feature, current, reference, expected):
+    assert reason_sentence_formal(feature, current, reference) == expected
+
+
+@pytest.mark.parametrize('version, expected', [
+    ('lightgbm_is_unbalance_integrated_v1.0', ('LightGBM v1.0', '통합 피처 · is_unbalance')),
+    ('xgb_class_weight_traditional_v2.1', ('XGBoost v2.1', '전통 피처 · class_weight')),
+    ('something-else', ('something-else', '')),
+    (None, ('-', '')),
+])
+def test_model_label(version, expected):
+    assert model_label(version) == expected

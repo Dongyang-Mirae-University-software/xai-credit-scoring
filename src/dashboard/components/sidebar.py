@@ -7,6 +7,7 @@ from pathlib import Path
 
 import streamlit as st
 
+import features as F
 from components import ui
 from components.header import go_start
 
@@ -29,10 +30,14 @@ def status_html(state, health=None):
         status = health.get("status")
         server = ('<span class="sb-state">정상</span>' if status == "healthy"
                   else f'<span class="sb-state fail">{escape(str(status))}</span>')
-        model = f'<b>{escape(str(health.get("model_version") or "-"))}</b>'
+        version = str(health.get("model_version") or "-")
+        title, sub = F.model_label(version)  # 긴 이름은 잘려 보여서 'LightGBM v1.0' + 작은 설명으로 (#213)
+        model = f'<b title="{escape(version)}">{escape(title)}</b>'
+        if sub:
+            model += f'<small class="sb-sub">{escape(sub)}</small>'
     return ('<div class="sb-status"><span class="sb-status-head">시스템 상태</span>'
             f'<span class="sb-row"><span>API 서버</span>{server}</span>'
-            f'<span class="sb-row"><span>모델 버전</span>{model}</span></div>')
+            f'<span class="sb-row"><span>모델</span><span class="sb-model">{model}</span></span></div>')
 
 
 def _icon_css():
