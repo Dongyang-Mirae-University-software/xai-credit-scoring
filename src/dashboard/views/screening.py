@@ -241,8 +241,8 @@ def _result_view():
     except Exception as e:
         explain, explain_error = {}, e
 
-    # 머리: 제목 (왼쪽), 정보 수정 · 상담 마치기 (오른쪽)
-    with st.container(key="scr-result-head", horizontal=True, vertical_alignment="center"):
+    # 머리: 제목 (왼쪽), 정보 수정 · 상담 마치기 (오른쪽). 위쪽 맞춤이라 제목이 다른 페이지와 같은 줄에 온다 (#218)
+    with st.container(key="scr-result-head", horizontal=True, vertical_alignment="top"):
         st.html('<div class="ui-page-head"><div><h1>심사 결과</h1></div></div>')
         with st.container(key="scr-result-actions", horizontal=True, gap="small"):
             st.button("정보 수정", key="scr-edit", on_click=CF.edit, args=(profile,),
