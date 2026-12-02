@@ -64,6 +64,17 @@ def hero_num(label, value, badge_html, kvs, minis, value_cls=""):
             f'{f"<div class=mini>{tiles}</div>" if tiles else ""}</div>')
 
 
+def lead(sentence, verdict_html, sub=""):
+    """페이지 맨 위 결론 한 문장 (A안, #224). 처음 보는 사람도 결과를 먼저 읽게 한다."""
+    return (f'<div class="lead"><h2>{esc(sentence)} {verdict_html}</h2>'
+            f'{f"<p>{esc(sub)}</p>" if sub else ""}</div>')
+
+
+def term(text):
+    """카드 아래 작은 용어 줄 (예: 'ROC Curve · AUC 0.889'). 쉬운 제목 아래에 과제 노션의 용어를 남긴다."""
+    return f'<p class="term">{text}</p>'
+
+
 def card(title, desc, body, right="", cls="", style=""):
     """제목 · 한 줄 설명 · 본문 카드. right 는 제목 줄 오른쪽(범례 · 토글) HTML."""
     top = (f'<div class="ch"><div><div class="ttl">{esc(title)}</div>'
@@ -139,6 +150,11 @@ def pct(v, digits=1):
 def eta_level_en(eta):
     """η² 해석 (Cohen): 0.14 이상 Large, 0.06 이상 Medium, 그 아래 Small."""
     return "Large" if eta >= 0.14 else "Medium" if eta >= 0.06 else "Small"
+
+
+def eta_level_ko(eta):
+    """η² 해석을 쉬운 말로 (Cohen 기준은 eta_level_en 과 같다)."""
+    return "큼" if eta >= 0.14 else "중간" if eta >= 0.06 else "작음"
 
 
 def report_missing(name):

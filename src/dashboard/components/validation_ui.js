@@ -47,8 +47,19 @@
         sr.x.forEach((x, i) => tip(add(s, 'circle', {cx: X(x), cy: Y(sr.y[i]), r: 6, fill: 'transparent'}),
           `${sr.name}\n${o.xs} ${x.toFixed(2)}\n${o.ys} ${sr.y[i].toFixed(2)}`));
       });
-      if (o.pt) tip(add(s, 'circle', {cx: X(o.pt[0]), cy: Y(o.pt[1]), r: 5, fill: C.ink, stroke: '#fff', 'stroke-width': 2}),
+      if (o.refLabel) add(s, 'text', {x: X(o.refLabel.x), y: Y(o.refLabel.y) + (o.refLabel.dy || 0), 'font-size': 11,
+        fill: C.ink3, 'text-anchor': o.refLabel.anchor || 'start', ...HALO}, o.refLabel.text);
+      if (o.pt) tip(add(s, 'circle', {cx: X(o.pt[0]), cy: Y(o.pt[1]), r: 6, fill: C.red, stroke: '#fff', 'stroke-width': 2}),
         `현재 승인 기준\n${o.xs} ${o.pt[0].toFixed(3)}\n${o.ys} ${o.pt[1].toFixed(3)}`);
+      /* 지금 승인 기준 점 옆 설명 (#224): 곡선 위 한 점이 실제 심사 결과라는 걸 보여 준다 */
+      if (o.pt && o.ptLabel) {
+        /* ptLabelAt: 곡선과 겹치면 빈 자리(데이터 좌표)에 글을 두고 점까지 가는 선을 긋는다 */
+        const at = o.ptLabelAt, right = at ? false : o.pt[0] < 0.55;
+        const px = at ? X(at[0]) : X(o.pt[0]) + (right ? 12 : -12), py = at ? Y(at[1]) : Y(o.pt[1]) + 18;
+        if (at) add(s, 'line', {x1: X(o.pt[0]), y1: Y(o.pt[1]), x2: px - 4, y2: py + 4, stroke: C.red, 'stroke-width': 1});
+        o.ptLabel.forEach((t, i) => add(s, 'text', {x: px, y: py + i * 15, 'font-size': 12, 'font-weight': i ? 400 : 700,
+          fill: i ? C.ink2 : C.red, 'text-anchor': right || at ? (at ? 'end' : 'start') : 'end', ...HALO}, t));
+      }
     },
 
     /* 집단별 승인율 세로 막대 (보정 전 회색 · 보정 후 파랑).
