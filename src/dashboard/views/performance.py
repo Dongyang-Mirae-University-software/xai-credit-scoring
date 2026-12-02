@@ -71,7 +71,7 @@ def _curves(m, t, ok):
     auc = m.get("auc")
     # #226: 설명 줄 없이, 과제 노션 이름(ROC Curve 등)은 제목 옆 작은 글자로만 둔다
     roc_tag = f'<span class="k">AUC {"-" if auc is None else f"{auc:.3f}"}</span>'
-    chart = '<div id="{}" class="chart" style="height:330px"></div>'
+    chart = '<div id="{}" class="chart" style="height:250px"></div>'
     # #232: 뜻은 제목 오른쪽 '?' 에 마우스를 올리면 보인다
     thr_txt = f"연체 확률 {thr:.0%} 미만 승인" if thr is not None else "지금 승인 기준"
     roc_tip = ("승인 기준을 바꿔 가며, 걸러낸 연체 고객 비율(세로)과 잘못 거절한 정상 고객 비율(가로)을 이은 곡선이에요. "
@@ -443,7 +443,7 @@ def _main():
     roc_card, pr_card, charts = _curves(metrics, t, ok)
     body = (V.head(TITLE, meta)
             + f'<div class="row3">{roc_card}{pr_card}{_confusion(metrics)}</div>'
-            + V.fold("자세한 지표 · AUC, KS, 씬파일러, PSI, F1", _tiles(metrics, t, ok))
+            + _tiles(metrics, t, ok)
             + V.bonus("기존 모델과 비교 (A/B 테스트)", _tab_ab())
             + V.bonus("데이터 변화 감지 (PSI · CSI)", _tab_drift()))
     V.render("mv-perf", body, {"charts": charts})

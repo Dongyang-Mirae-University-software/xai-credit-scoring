@@ -52,14 +52,22 @@
 /* 공정성 첫 줄 (#226): DI Ratio 카드 | 성별 승인율 | 나이별 승인율 */
 .mv .fair-top { display: grid; grid-template-columns: 340px minmax(0, 2fr) minmax(0, 3fr); gap: 16px; }
 @media (max-width: 1100px) { .mv .fair-top { grid-template-columns: 1fr; } }
+/* #236: 보정 전후 DI · Equalized Odds · 보정 방법을 한 줄에 (접지 않음) */
+.mv .fair-bot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.mv .fair-bot.m { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr); }
+.mv .fair-bot .mth { gap: 20px; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.mv .fair-bot .mth .kv { flex-direction: column; gap: 2px; padding: 6px 0; }
+.mv .fair-bot .mth .kv:first-child { border-top: 0; }
+@media (max-width: 1400px) { .mv .fair-bot.m { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .mv .fair-bot.m > :last-child { grid-column: 1 / -1; } }
+@media (max-width: 1100px) { .mv .fair-bot, .mv .fair-bot.m { grid-template-columns: 1fr; } }
 .mv .card.di { display: flex; flex-direction: column; }
-.mv .di .di-row { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 18px 0; border-top: 1px solid var(--line); }
+.mv .di .di-row { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 8px 0; border-top: 1px solid var(--line); }
 .mv .di .di-row:first-of-type { border-top: 0; padding-top: 6px; }
 .mv .di .di-h { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; font-weight: 600; color: var(--ink-2); }
 .mv .di .st { font-size: 15px; font-weight: 700; }
 .mv .di .st.ok { color: var(--ok); }
 .mv .di .di-v { display: flex; align-items: baseline; gap: 14px; margin-top: 4px; }
-.mv .di .di-v > b { font-size: 52px; font-weight: 700; line-height: 1.1; letter-spacing: -1px; }
+.mv .di .di-v > b { font-size: 44px; font-weight: 700; line-height: 1.1; letter-spacing: -1px; }
 .mv .di .pre { font-size: 15px; color: var(--ink-3); }
 .mv .di .pre b { color: var(--ink-2); font-weight: 700; }
 .mv .di .pre b.red { color: var(--red); }
@@ -119,9 +127,12 @@
 .mv .tile small { font-size: 12px; font-weight: 700; color: var(--ok); }
 .mv .tile small.no { color: var(--red); }
 /* 자세한 지표 8칸 (#228): 칸 아래 = 목표(회색) + 달성/미달(색 글자) */
-.mv .tiles.t8 .tile { padding: 18px 22px; min-height: 104px; }
+.mv .tiles.t8 { grid-template-columns: repeat(8, minmax(0, 1fr)); }   /* #236: 8개 한 줄 */
+@media (max-width: 1400px) { .mv .tiles.t8 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .mv .tiles.t8 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.mv .tiles.t8 .tile { padding: 14px 18px; }
 .mv .tiles.t8 .tile span { font-size: 13px; font-weight: 600; color: var(--ink-2); }
-.mv .tiles.t8 .tile b { font-size: 30px; margin: 4px 0 2px; }
+.mv .tiles.t8 .tile b { font-size: 26px; margin: 2px 0; }
 .mv .tiles.t8 .tile small { display: flex; gap: 8px; font-weight: 500; color: var(--ink-3); }
 .mv .tiles.t8 .tile small i { font-style: normal; font-weight: 700; color: var(--ok); }
 .mv .tiles.t8 .tile small i.no { color: var(--red); }

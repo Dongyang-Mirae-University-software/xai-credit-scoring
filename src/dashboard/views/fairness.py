@@ -134,7 +134,7 @@ def _bars(before, after):
         tip = ("회색은 보정 전, 파랑은 보정 후 승인율이에요. 막대 높이가 비슷할수록 집단 사이가 공평해요. "
                "보정 후에는 집단마다 승인 기준을 달리 정해 승인율을 맞췄어요.")
         cards.append(V.card(BAR_TITLES.get(attr, _label_of(attr)), "",
-                            f'<div id="{cid}" class="chart" style="height:340px"></div>', right, help=tip))
+                            f'<div id="{cid}" class="chart" style="height:220px"></div>', right, help=tip))
     return cards, charts
 
 
@@ -160,7 +160,7 @@ def _di_compare(before, after, criteria, lead):
     hi = max(1.5, math.ceil((max(vals + [di_max]) + 0.1) * 10) / 10)
     chart = {"type": "dirange", "rows": rows, "band": [di_min, di_max], "lo": lo, "hi": hi,
              "ticks": sorted({lo, di_min, 1, di_max, hi})}
-    body = f'<div id="dirng" class="chart" style="height:{len(rows) * 92}px"></div>'
+    body = f'<div id="dirng" class="chart" style="height:{len(rows) * 80}px"></div>'
     tip = (f"초록 칸이 기준({_rule(criteria)})이에요. 보정 전 값에서 보정 후 값으로 어떻게 바뀌었는지 보여 주고, "
            "기준 밖 값은 빨강이에요. 1에 가까울수록 두 집단 승인율이 비슷해요.")
     return V.card("DI Ratio 보정 전후" if after is not None else "DI Ratio", "", body,
@@ -206,7 +206,7 @@ def _method(mitigation):
         if not row:
             continue
         heads.append({"label": GENDER_LABELS.get(g, g), "n": len(row)})
-        groups += [{"name": _group_label(a), "b": None if thr is None else thr * 100, "a": gt[f"{g}|{a}"] * 100}
+        groups += [{"name": _group_label(a).replace("세 이상", "+").replace("세", ""), "b": None if thr is None else thr * 100, "a": gt[f"{g}|{a}"] * 100}
                    for a in row]
     chart = {"type": "colbars", "groups": groups, "attrs": heads, "lo": 0, "hi": 100, "line": None} if groups else None
 
@@ -219,7 +219,7 @@ def _method(mitigation):
                      for t, d in LIMITS.get(method, []))
     if limits:
         side += f'<div class="k" style="margin:18px 0 2px">한계</div>{limits}'
-    body = (f'<div class="mth"><div id="mth" class="chart" style="height:240px"></div><div>{side}</div></div>'
+    body = (f'<div class="mth"><div id="mth" class="chart" style="height:180px"></div><div>{side}</div></div>'
             if chart else side)
     tip = ("고객의 연체 확률이 막대 높이(승인 기준)보다 낮으면 승인해요. 막대가 높을수록 그 집단을 더 많이 승인해요. "
            f"보정 전에는 모든 집단이 같은 기준({'-' if thr is None else f'{thr:.0%}'})이었고, "
@@ -261,14 +261,13 @@ def _main():
     bar_cards, bar_charts = _bars(before, after)
     di_card, dir_chart = _di_compare(before, after, criteria, lead)
     eo_card, eo_chart = _eo_compare(before, after, criteria)
-    # #226: 필수(DI Ratio 수치 · 성별 / 나이 승인율 보정 전/후)를 한 줄에 → 나머지는 '자세한 지표'에 접어 둔다
+    # #236: 필수 항목은 접지 않고 두 줄로 모두 보인다 (1920x850 한 화면)
     method_card, mth_chart = _method(mitigation) if after is not None else ("", None)
     if mth_chart:
         bar_charts["mth"] = mth_chart
-    detail = f'<div class="row2">{di_card}{eo_card}</div>' + method_card
     body = (V.head(TITLE, meta)
             + f'<div class="fair-top">{_di_card(before, after, criteria)}{"".join(bar_cards)}</div>'
-            + V.fold("자세한 지표 · DI 보정 전후, Equalized Odds, 보정 방법", detail))
+            + f'<div class="fair-bot{" m" if method_card else ""}">{di_card}{eo_card}{method_card}</div>')
     if after is None:
         body += V.report_missing("fairness_mitigation")
     V.render("mv-fair", body, {"charts": {**bar_charts, "dirng": dir_chart, "eo": eo_chart}})
