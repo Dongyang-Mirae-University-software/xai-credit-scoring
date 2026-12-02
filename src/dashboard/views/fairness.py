@@ -25,8 +25,8 @@ GENDER_LABELS = {"male": "남성", "female": "여성"}
 # 보정 방법 카드 제목: 대출 심사 담당자가 읽기 쉬운 말 (PR #185 리뷰 4번)
 METHOD_TITLES = {"threshold_adjustment": "집단마다 승인 기준 따로 정하기",
                  "reweighting": "학습할 때 집단별 가중치 조정하기"}
-LIMITS = {"threshold_adjustment": [("심사할 때 성별 · 연령대를 봐야 해요", "실제 대출 심사에서는 쓰기 어려워요"),
-                                   ("성별은 실제 값이 아니에요", "원본 데이터에 성별이 없어 임의로 만들었어요")]}
+LIMITS = {"threshold_adjustment": [("실제 심사 적용", "성별 · 나이를 봐야 해서 어려움"),
+                                   ("성별 값", "원본에 없어 임의로 만듦")]}
 
 
 def _group_label(group):
@@ -148,7 +148,7 @@ def _di_compare(before, after, criteria, lead):
         a, a_ok = _di_of(a_attrs.get(attr), criteria) if after is not None else (b, b_ok)
         if a is None:
             continue
-        rows.append({"label": _label_of(attr), "b": b if after is not None else None, "a": a,
+        rows.append({"label": PLAIN_ATTR.get(attr, _label_of(attr)), "b": b if after is not None else None, "a": a,
                      "bt": fmt_value(b, b_ok, criteria), "at": fmt_value(a, a_ok, criteria), "bfail": b_ok is False})
         vals += [v for v in (a, b) if v is not None]
     di_min, di_max = criteria["di_min"], criteria.get("di_max") or max(vals + [1.25])
@@ -157,13 +157,15 @@ def _di_compare(before, after, criteria, lead):
     chart = {"type": "dirange", "rows": rows, "band": [di_min, di_max], "lo": lo, "hi": hi,
              "ticks": sorted({lo, di_min, 1, di_max, hi})}
     body = f'<div id="dirng" class="chart" style="height:{len(rows) * 92}px"></div>'
-    return V.card("보정 전후 비교 · DI Ratio" if after is not None else "DI Ratio", "", body,
-                  f'<span class="k">기준 {V.esc(_rule(criteria))}</span>'), chart
+    return V.card("보정 전후 승인율 비율" if after is not None else "승인율 비율", "", body,
+                  f'<span class="k">DI Ratio · 기준 {V.esc(_rule(criteria))}</span>'), chart
 
 
 def _eo_compare(before, after, criteria):
     rows, vals = [], []
-    for key, name in (("equalized_odds_tpr_diff", "TPR 차이"), ("equalized_odds_fpr_diff", "FPR 차이")):
+    for key, name in (("equalized_odds_tpr_diff", "정상 고객 승인 차이 (TPR)"),
+                      ("equalized_odds_fpr_diff", "연체 고객 승인 차이 (FPR)")):
+        # src/fairness/metrics.py: 승인을 좋은 결과로 본다 → TPR = 잘 갚은 고객 승인 비율, FPR = 연체 고객 승인 비율
         b = before.get(key) if after is not None else None
         a = (after or before).get(key)
         if a is None:
@@ -174,8 +176,8 @@ def _eo_compare(before, after, criteria):
     eo_max = criteria["eo_max"]
     top = max(0.2, math.ceil(max(vals + [eo_max]) * 1.15 / 0.05) * 0.05)
     chart = {"type": "eo", "rows": rows, "max": eo_max, "top": top}
-    right = f'<span class="k">기준 {eo_max:.2f} 이하</span>'
-    return V.card("보정 전후 비교 · Equalized Odds" if after is not None else "Equalized Odds", "",
+    right = f'<span class="k">Equalized Odds · 기준 {eo_max:.2f} 이하</span>'
+    return V.card("집단 간 오판 차이", "",
                   f'<div id="eo" class="chart" style="height:130px"></div>', right), chart
 
 
@@ -183,28 +185,26 @@ def _eo_compare(before, after, criteria):
 # 보정 방법
 # ---------------------------------------------------------------------------
 def _method(mitigation):
-    """보정 방법: 처음에는 접혀 있고(한 화면에 담기), 펼치면 쉬운 말로 보여 준다 (PR #185 리뷰 4번)."""
+    """보정 방법 (#228): 문장 대신 짧은 값 줄 + 집단별 승인 기준 칸 + 한계 두 줄."""
     method = mitigation.get("method", "")
     title = METHOD_TITLES.get(method, method)
     thr, target = mitigation.get("threshold"), mitigation.get("target_approval_rate")
-    parts = []
+    body = ""
     if thr is not None:
-        parts.append(f"보정 전에는 모든 고객을 연체 확률 {thr:.0%} 미만이면 승인했어요.")
+        body += f'<div class="kv"><span>보정 전 승인 기준</span><b>모두 연체 확률 {thr:.0%} 미만</b></div>'
     if target is not None:
-        parts.append(f"보정 후에는 집단마다 기준을 따로 정해 승인율을 {target:.1%}로 맞췄어요."
-                     if method == "threshold_adjustment" else f"보정 후 승인율은 {target:.1%}예요.")
+        body += f'<div class="kv"><span>보정 후 승인율</span><b>{target:.1%}</b></div>'
     gt = mitigation.get("group_thresholds") or {}
     ages = sorted({k.split("|")[1] for k in gt if "|" in k}, key=lambda s: int(s.rstrip("+").split("-")[0]))
     cells = "".join(f'<div>{GENDER_LABELS.get(g, g)} {V.esc(_group_label(a))}<b>{gt[f"{g}|{a}"] * 100:.1f}%</b></div>'
                     for g in ("male", "female") for a in ages if f"{g}|{a}" in gt)
-    body = f'<p class="ds" style="margin:0 0 14px">{V.esc(" ".join(parts))}</p>' if parts else ""
     if cells:
-        body += f'<div class="k" style="margin-bottom:8px">집단별 승인 기준 · 연체 확률이 이 값보다 낮으면 승인</div><div class="thr">{cells}</div>'
+        body += f'<div class="k" style="margin:14px 0 8px">집단별 승인 기준 (연체 확률)</div><div class="thr">{cells}</div>'
     limits = "".join(f'<div class="kv"><span>{V.esc(t)}</span><b style="font-weight:500">{V.esc(d)}</b></div>'
                      for t, d in LIMITS.get(method, []))
     if limits:
         body += f'<div class="k" style="margin:16px 0 2px">한계</div>{limits}'
-    return V.card(f"보정 방법 · {title}", "", body)
+    return V.card(title, "", body, '<span class="k">Mitigation</span>')
 
 
 # ---------------------------------------------------------------------------

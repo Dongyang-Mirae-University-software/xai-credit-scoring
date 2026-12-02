@@ -188,9 +188,9 @@ def _two_way_panel(two):
                                              f"칸마다 폴드 AUC {n}개" if n else None) if v)
     rows = {r["source"]: r for r in a["table"]}
     table = "".join(
-        f'<tr style="cursor:default"><td><b>{label}</b><small class="inl">{sub}</small></td><td>{r["f_statistic"]:.1f}</td>'
+        f'<tr style="cursor:default" title="{sub}"><td><b>{label}</b></td><td>{r["f_statistic"]:.1f}</td>'
         f'<td>{V.p_text(r["p_value"])}</td><td>{r["eta_squared"]:.2f}</td>'
-        f'<td>{V.pill("유의함" if r["is_significant"] else "차이 없음", "ok" if r["is_significant"] else "gray")}</td></tr>'
+        f'<td>{_sig_badge(r["is_significant"])}</td></tr>'
         for key, label, sub in SOURCES if (r := rows.get(key)))
     # 짧은 이름표 + 숫자 (#182 공통 원칙). 폴드 대응 확인: 같은 폴드의 네 칸은 독립이 아니어서
     # 폴드마다 (씬파일러 향상 − 일반 향상)을 구해 다시 검정한 값
@@ -209,9 +209,10 @@ def _two_way_panel(two):
     else:
         checks.append(("결론 · 대안 데이터 효과", f"고객 유형별 차이 없음 (교호작용 p {p_inter})"))
     check = "".join(f'<div class="kv"><span>{V.esc(k)}</span><b>{v}</b></div>' for k, v in checks)
+    # #228: 설명 줄(기울기 차이 = 교호작용 · 관측값)은 두지 않고 차트 위에 마우스를 올리면 보이게 한다
+    tw_tip = V.esc(f'기울기 차이 = 교호작용 · {" · ".join(ups)} · {obs}')
     body = (f'<div class="card"><h3>고객 유형별 평균 AUC (95% 신뢰구간)</h3>'
-            f'<p class="sub">기울기 차이 = 교호작용 · {V.esc(" · ".join(ups))}</p>'
-            f'<div id="tw" class="chart" style="height:260px"></div><div class="obs">관측값: {obs}</div></div>'
+            f'<div id="tw" class="chart" style="height:280px" title="{tw_tip}"></div></div>'
             f'<div class="card"><h3>분산분석 표 <span style="font-size:12px;font-weight:400;color:var(--ink-3)">Two-way ANOVA</span></h3>'
             f'<table class="atab compact" style="margin-top:8px"><tr style="cursor:default"><th>요인</th><th>F값</th><th>p값</th>'
             f'<th>η²</th><th>결과</th></tr>{table}</table><div style="margin-top:auto;padding-top:14px">{check}</div></div>')

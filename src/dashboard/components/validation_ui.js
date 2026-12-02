@@ -131,7 +131,7 @@
     /* Equalized Odds: TPR · FPR 차이 가로 막대 (보정 전 회색 / 보정 후 파랑), 기준 점선.
        o: {rows:[{label, b, a, bt, at}], max, top} */
     eo(el, o) {
-      const {s, w, h} = svgBox(el), L = 110, R = w - 44, X = v => L + Math.min(v, o.top) / o.top * (R - L);
+      const {s, w, h} = svgBox(el), L = 170, R = w - 44, X = v => L + Math.min(v, o.top) / o.top * (R - L);
       const rowH = (h - 24) / o.rows.length;
       add(s, 'line', {x1: X(o.max), x2: X(o.max), y1: 4, y2: h - 4, stroke: C.ok, 'stroke-dasharray': '4 3'});
       add(s, 'text', {x: X(o.max) + 4, y: 14, 'font-size': 11, fill: C.ok}, `기준 ${o.max.toFixed(2)}`);
@@ -220,7 +220,12 @@
       if (e.target.classList.contains('modal')) e.target.classList.remove('on');
     });
     // 보너스 과제를 펼치면 그 안의 차트를 그린다 (접혀 있을 때는 drawVisible 이 건너뜀)
-    root.addEventListener('toggle', e => { if (e.target.classList.contains('bonus')) redraw(); }, true);
+    // 펼치면 그 접기를 화면 맨 위로 올려 내용 전체가 한 화면에 보이게 한다 (#228)
+    root.addEventListener('toggle', e => {
+      if (!e.target.classList.contains('bonus')) return;
+      redraw();
+      if (e.target.open) e.target.scrollIntoView({behavior: 'smooth', block: 'start'});
+    }, true);
     if (window.ResizeObserver) {
       let t;
       new ResizeObserver(() => { clearTimeout(t); t = setTimeout(redraw, 60); }).observe(root);

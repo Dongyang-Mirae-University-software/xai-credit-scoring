@@ -118,6 +118,13 @@
 .mv .tile b { display: block; font-size: 24px; font-weight: 700; margin-top: 2px; }
 .mv .tile small { font-size: 12px; font-weight: 700; color: var(--ok); }
 .mv .tile small.no { color: var(--red); }
+/* 자세한 지표 8칸 (#228): 칸 아래 = 목표(회색) + 달성/미달(색 글자) */
+.mv .tiles.t8 .tile { padding: 18px 22px; min-height: 104px; }
+.mv .tiles.t8 .tile span { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.mv .tiles.t8 .tile b { font-size: 30px; margin: 4px 0 2px; }
+.mv .tiles.t8 .tile small { display: flex; gap: 8px; font-weight: 500; color: var(--ink-3); }
+.mv .tiles.t8 .tile small i { font-style: normal; font-weight: 700; color: var(--ok); }
+.mv .tiles.t8 .tile small i.no { color: var(--red); }
 
 /* 한눈에 */
 .mv .lines > div { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; padding: 16px 0; border-top: 1px solid var(--line); font-size: 15px; }
