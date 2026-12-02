@@ -82,14 +82,12 @@ def _curves(m, t, ok):
     thr = cm.get("threshold")
     lgd = [(ACCENT, f"우리 모델 ({name})")] + ([(BASELINE, f"기존 방식 ({_base_names(base)[1]})")] if base.get("roc_curve") else [])
     auc = m.get("auc")
-    roc_term = (f"ROC Curve · AUC {'-' if auc is None else f'{auc:.3f}'} · 목표 {t['auc']:.2f} "
-                f"{V.pass_badge(ok['auc'], '달성')}")
-    pr_term = "Precision-Recall Curve" + (f" · 점선 = 연체율 {default_rate * 100:.1f}%" if default_rate is not None else "")
-    chart = '<div id="{}" class="chart" style="height:180px"></div>'
-    roc_card = V.card("연체 고객을 잘 골라내나요?", "왼쪽 위에 붙을수록 좋아요",
-                      V.legend(lgd) + chart.format("roc") + V.term(roc_term))
-    pr_card = V.card("거절한 고객, 실제로 연체하나요?", "오른쪽 위에 붙을수록 좋아요",
-                     chart.format("pr") + V.term(V.esc(pr_term)))
+    # #226: 설명 줄 없이, 과제 노션 이름(ROC Curve 등)은 제목 옆 작은 글자로만 둔다
+    roc_tag = f'<span class="k">ROC Curve · AUC {"-" if auc is None else f"{auc:.3f}"}</span>'
+    chart = '<div id="{}" class="chart" style="height:330px"></div>'
+    roc_card = V.card("연체 고객을 잘 골라내나요?", "", V.legend(lgd) + chart.format("roc"), roc_tag)
+    pr_card = V.card("거절한 고객, 실제로 연체하나요?", "", chart.format("pr"),
+                     '<span class="k">Precision-Recall Curve</span>')
 
     roc, pr = m.get("roc_curve") or {}, m.get("pr_curve") or {}
     series_roc, series_pr = [], []
@@ -154,10 +152,9 @@ def _confusion(m):
     """혼동행렬 히트맵 카드 (A안, #224): 칸 이름은 쉬운 말 + 사람 수, '혼동행렬' 용어는 아래 작은 줄."""
     cm = m.get("confusion_matrix") or {}
     tn, fp, fn, tp = (cm.get(k) for k in ("tn", "fp", "fn", "tp"))
-    threshold = cm.get("threshold")
-    term = V.term("혼동행렬" + (f" · 승인 기준 연체 확률 {threshold:.0%} 미만" if threshold is not None else ""))
+    tag = '<span class="k">혼동행렬</span>'
     if None in (tn, fp, fn, tp):
-        return V.card("심사 결과가 이렇게 나뉘어요", "", V.empty("혼동행렬 정보가 없어요.") + term)
+        return V.card("심사 결과", "", V.empty("혼동행렬 정보가 없어요."), tag)
     normal, default = tn + fp, fn + tp
     total = normal + default
     r = lambda a, b: a / b if b else 0  # noqa: E731
@@ -166,9 +163,7 @@ def _confusion(m):
               f'{_cell(tn, r(tn, normal), "맞게 승인", True)}{_cell(fp, r(fp, normal), "괜히 거절", False)}'
               f'<span>연체한 고객<br><b class="h">{default:,}명</b></span>'
               f'{_cell(fn, r(fn, default), "놓친 연체", False)}{_cell(tp, r(tp, default), "막은 연체", True)}</div>')
-    caught = round(r(tp, default) * 100)
-    say = f'<p class="say1">연체 100명 중 <b>{caught}명</b>을 막아요</p>'
-    return V.card(f"{total:,}명 심사 결과", "파랑 = 맞음 · 빨강 = 틀림", matrix + say + term)
+    return V.card(f"{total:,}명 심사 결과", "", matrix, tag)
 
 
 # ---------------------------------------------------------------------------
@@ -415,19 +410,6 @@ def _tab_drift():
 # ---------------------------------------------------------------------------
 # 페이지
 # ---------------------------------------------------------------------------
-def _lead(m, ok):
-    """결론 한 문장: 연체 고객 10명 중 몇 명을 걸러내는지 + 정상 고객을 잘못 거절하는 비율 (A안, #224)."""
-    cm = m.get("confusion_matrix") or {}
-    recall, fp, tn = m.get("recall"), cm.get("fp"), cm.get("tn")
-    all_ok = all(ok.values())
-    verdict = V.badge("목표 달성", "ok") if all_ok else V.badge("일부 미달", "no")
-    sentence = (f"연체 고객 10명 중 {round(recall * 10)}명을 걸러내요" if recall is not None
-                else "최종 모델 성능")
-    sub = (f"정상 고객 거절은 {fp / (fp + tn) * 100:.1f}%예요"
-           if fp is not None and tn is not None and (fp + tn) else "")
-    return V.lead(sentence, verdict, sub)
-
-
 def _main():
     try:
         metrics = api_client.metrics()
@@ -445,7 +427,7 @@ def _main():
     meta = " · ".join(p for p in (f"{DATASET_LABEL} {n:,}명" if n else None, model or None) if p)
     t, ok = _targets_and_pass(metrics)
     roc_card, pr_card, charts = _curves(metrics, t, ok)
-    body = (V.head(TITLE, meta) + _lead(metrics, ok)
+    body = (V.head(TITLE, meta)
             + f'<div class="row3">{roc_card}{pr_card}{_confusion(metrics)}</div>'
             + V.fold("자세한 지표 · AUC, KS, F1, 씬파일러, PSI",
                      f'<div class="hero" style="grid-template-columns:330px minmax(0,1fr);align-items:start">'

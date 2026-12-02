@@ -36,11 +36,6 @@ def _short(text):
     return text
 
 
-def _model_name(group):
-    """'통합모델' → '통합 모델' (대표 숫자 칸 이름)."""
-    return group.replace("모델", " 모델") if group.endswith("모델") else group
-
-
 def _final_groups():
     """최종 모델이 속한 그룹: (피처 구성 그룹, 알고리즘 그룹). 모델 이름 예: lightgbm_is_unbalance_integrated_v1.0"""
     try:
@@ -52,45 +47,12 @@ def _final_groups():
     return data, algo
 
 
-def _tukey_pair(t, a, b):
-    """Tukey 결과에서 두 그룹(이름의 '모델'은 빼고 비교) 쌍을 찾는다."""
-    key = lambda g: g.replace("모델", "")  # noqa: E731
-    for r in t.get("post_hoc_tukey") or []:
-        pair = r["comparison"].split(" vs ")
-        if key(a) in pair and key(b) in pair:
-            return r
-    return None
-
-
 def _sig_badge(sig):
-    """판정 글자 (A안, #224): '유의함' 대신 쉬운 말. 아래 용어 줄에 'p값 0.05 미만 = 통계적으로 유의함'을 남긴다."""
+    """판정 글자 (A안, #224): '유의함' 대신 쉬운 말."""
     return V.badge("차이 있음", "ok") if sig else V.badge("차이 없음", "g")
 
 
 TEST_PLAIN = {1: "데이터 종류별", 2: "알고리즘별"}
-
-
-def _p_words(p):
-    return "0.1% 미만" if p < 0.001 else f"{p * 100:.1f}%"
-
-
-def _lead(anova, final_data):
-    """결론 한 문장 (A안, #224): 검증 1 의 최종 피처 구성(통합) vs 전통 모델 Tukey 결과."""
-    t = anova.get("test_1")
-    if not t:
-        t2 = anova["test_2"]
-        return V.lead("알고리즘에 따라 성능이 달라요" if t2["is_significant"] else "알고리즘끼리 차이가 작아요",
-                      _sig_badge(t2["is_significant"]))
-    means = t["group_means"]
-    hi = final_data if final_data in means else max(means, key=means.get)
-    lo = "전통모델" if "전통모델" in means and hi != "전통모델" else min(means, key=means.get)
-    pair = _tukey_pair(t, hi, lo)
-    sig = pair["significant"] if pair else t["is_significant"]
-    diff = means[hi] - means[lo]
-    sentence = "대안 데이터가 성능을 확실히 올려요" if sig and diff > 0 else "대안 데이터 효과가 뚜렷하지 않아요"
-    sub = (f"{_model_name(hi)} AUC +{diff:.3f} · 우연일 확률 {_p_words(pair['p_adj'])}"
-           if pair and diff > 0 else "")
-    return V.lead(sentence, _sig_badge(sig), sub)
 
 
 def _tukey_card(anova):
@@ -104,32 +66,9 @@ def _tukey_card(anova):
         first = first or tid
         items.append((tid, f"{short} {what}"))
         panels.append(V.panel("tk", tid, first, _tukey_table(t)))
-    right = V.tabs("tk", items, first) if len(items) > 1 else ""
-    return V.card("어느 모델끼리 다른가요?", "두 모델씩 비교",
-                  "".join(panels) + V.term("Tukey HSD · 조정 p값 0.05 미만 = 차이 있음"), right)
-
-
-# ---------------------------------------------------------------------------
-# 대표 숫자 칸
-# ---------------------------------------------------------------------------
-def _hero_num(anova, final_data):
-    """검증 1: 최종 피처 구성(통합) − 전통 모델 평균 AUC. 검증 1 이 없으면 검증 2 의 최고 − 최저."""
-    num, key, _, short, _, _ = TESTS[0] if anova.get("test_1") else TESTS[1]
-    t = anova[key]
-    means = t["group_means"]
-    hi = final_data if num == 1 and final_data in means else max(means, key=means.get)
-    lo = "전통모델" if num == 1 and "전통모델" in means and hi != "전통모델" else min(means, key=means.get)
-    diff = means[hi] - means[lo]
-    pair = _tukey_pair(t, hi, lo)
-    sig = pair["significant"] if pair else t["is_significant"]
-    eta = t["effect_size_eta_squared"]
-    kvs = [(f"{_model_name(hi).split()[0]} / {_model_name(lo).split()[0]}", f"{means[hi]:.3f} / {means[lo]:.3f}")]
-    if pair:
-        kvs.append(("Tukey HSD", f"p {V.p_text(pair['p_adj']) if pair['p_adj'] < 0.001 else '= ' + V.p_text(pair['p_adj'])}"))
-    minis = [("F값", f"{t['f_statistic']:.1f}"), ("p값", V.p_plain(t["p_value"])),
-             ("η² 효과 크기", f"{eta:.2f}"), ("해석", V.eta_level_en(eta))]
-    return V.hero_num(f"{short} · {_model_name(hi)} AUC − {_model_name(lo)} AUC", f"{diff:+.3f}",
-                      _sig_badge(sig), kvs, minis, value_cls="sm")
+    tabs = V.tabs("tk", items, first) if len(items) > 1 else ""
+    right = f'<div style="display:flex;align-items:center;gap:14px"><span class="k">Tukey HSD</span>{tabs}</div>'
+    return V.card("어느 모델끼리 다른가요?", "", "".join(panels), right)
 
 
 # ---------------------------------------------------------------------------
@@ -181,7 +120,7 @@ def _ci_card(anova, final_data, final_algo):
         panels.append(V.panel("st", tid, first,
                               f'<div id="{chart_id}" class="chart" style="height:{n_rows * 36 + 26}px"></div>'))
     right = V.tabs("st", items, first) if len(items) > 1 else ""
-    return V.card("그룹별 평균 AUC · 95% 신뢰구간", "점 = 평균 · 선 = 95% 신뢰구간", "".join(panels), right), charts
+    return V.card("그룹별 평균 AUC · 95% 신뢰구간", "", "".join(panels), right), charts
 
 
 # ---------------------------------------------------------------------------
@@ -201,8 +140,7 @@ def _anova_table(anova):
                     f'<td class="n">{eta:.2f} {V.eta_level_ko(eta)}</td><td class="n">{_sig_badge(t["is_significant"])}</td></tr>')
     table = (f'<table class="tbl"><tr><th>검증</th><th class="n">F값</th><th class="n">p값</th>'
              f'<th class="n">η² (차이 크기)</th><th class="n">결과</th></tr>{"".join(rows)}</table>')
-    term = V.term(f"ANOVA 결과표 · p값 {alpha:g} 미만 = 유의함 · η² 0.14 이상 = 큼")
-    return V.card("성능 차이, 우연일까요?", "교차검증 AUC로 비교", table + term)
+    return V.card("성능 차이, 우연일까요?", "", table, f'<span class="k">One-way ANOVA · α = {alpha:g}</span>')
 
 
 # ---------------------------------------------------------------------------
@@ -316,12 +254,11 @@ def _main():
     ci_card, charts = _ci_card(anova, final_data, final_algo)
     two_body, ch = _two_way_panel(_load_two_way())
     charts.update(ch)
-    # A안 (#224): 결론 한 문장 → 필수(ANOVA 결과표 · Tukey HSD) → 그룹별 평균 AUC 신뢰구간은 '자세한 지표'에 접어 둔다
-    body = (V.head(TITLE, f"{cv_text} · α = {alpha:g}") + _lead(anova, final_data)
+    # #226: 필수(ANOVA 결과표 · Tukey HSD) 첫 줄, 그룹별 평균 AUC 신뢰구간 둘째 줄. 결론 띠 · 설명 줄은 두지 않는다
+    body = (V.head(TITLE, f"{cv_text} · α = {alpha:g}")
             + f'<div class="row2" style="grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)">'
               f'{_anova_table(anova)}{_tukey_card(anova)}</div>'
-            + V.fold("자세한 지표 · 그룹별 평균 AUC 신뢰구간",
-                     f'<div class="hero">{_hero_num(anova, final_data)}{ci_card}</div>')
+            + ci_card
             + V.bonus("고객 유형 × 모델 구성 (Two-way ANOVA)",
                       f'<div class="row2" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">{two_body}</div>'))
     V.render("mv-stat", body, {"charts": charts})
