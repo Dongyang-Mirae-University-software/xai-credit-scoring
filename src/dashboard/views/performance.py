@@ -14,7 +14,7 @@ from components.empty_state import pending_html, render_no_report
 from components.page_header import render_page_header
 
 TITLE = "모델 성능"
-SUBTITLE = "최종 모델이 부도 고객을 얼마나 잘 가려내는지 확인해요."
+SUBTITLE = "최종 모델이 연체 고객을 얼마나 잘 가려내는지 확인해요."
 DATASET_LABEL = "테스트셋"
 DEFAULT_TARGETS = {"auc": 0.78, "ks": 0.28, "thin_filer_uplift": 0.03, "psi": 0.1}
 ALGORITHM_LABELS = {"lightgbm": "LightGBM", "xgboost": "XGBoost", "logistic": "Logistic Regression"}
@@ -79,7 +79,7 @@ def _curves(m):
     default_rate = m["n_default"] / m["n"] if m.get("n") and m.get("n_default") is not None else None
     cm = m.get("confusion_matrix") or {}
     roc_ds = f"파랑 {name}" + (f" · 회색 {base_full}" if base.get("roc_curve") else "")
-    pr_ds = (f"점선 = 부도율 {default_rate * 100:.1f}%" if default_rate is not None else "")
+    pr_ds = (f"점선 = 연체율 {default_rate * 100:.1f}%" if default_rate is not None else "")
     pr_ds += ("" if not base.get("pr_curve") else (" · " if pr_ds else "") + f"회색 {base_full}")
     body = ('<div class="card"><div class="pair">'
             f'<div><div class="ttl">ROC Curve</div><div class="ds">{V.esc(roc_ds)}</div>'
@@ -106,9 +106,9 @@ def _curves(m):
         pr_pt = [m["recall"], m["precision"]]
     charts = {
         "roc": {"type": "line", "series": series_roc, "xl": "잘못 거절한 정상 고객 비율 (FPR)",
-                "yl": "걸러낸 부도 고객 비율 (TPR)", "xs": "FPR", "ys": "TPR", "ref": [[0, 0], [1, 1]], "pt": roc_pt},
-        "pr": {"type": "line", "series": series_pr, "xl": "걸러낸 부도 고객 비율 (Recall)",
-               "yl": "거절 중 실제 부도 비율 (Precision)", "xs": "Recall", "ys": "Precision",
+                "yl": "걸러낸 연체 고객 비율 (TPR)", "xs": "FPR", "ys": "TPR", "ref": [[0, 0], [1, 1]], "pt": roc_pt},
+        "pr": {"type": "line", "series": series_pr, "xl": "걸러낸 연체 고객 비율 (Recall)",
+               "yl": "거절 중 실제 연체 비율 (Precision)", "xs": "Recall", "ys": "Precision",
                "ref": [[0, default_rate], [1, default_rate]] if default_rate is not None else None, "pt": pr_pt},
     }
     return body, charts
@@ -144,7 +144,7 @@ def _confusion_row(m):
     cm = m.get("confusion_matrix") or {}
     tn, fp, fn, tp = (cm.get(k) for k in ("tn", "fp", "fn", "tp"))
     threshold = cm.get("threshold")
-    ds = f"승인 기준: 부도 확률 {threshold:.0%} 미만" if threshold is not None else ""
+    ds = f"승인 기준: 연체 확률 {threshold:.0%} 미만" if threshold is not None else ""
     if None in (tn, fp, fn, tp):
         return V.card("혼동행렬", V.esc(ds), V.empty("혼동행렬 정보가 없어요."))
     normal, default = tn + fp, fn + tp
@@ -153,11 +153,11 @@ def _confusion_row(m):
     matrix = (f'<div class="cm"><span></span><span>예측: 승인</span><span>예측: 거절</span>'
               f'<span>실제 정상<br><b class="h">{normal:,}명</b></span>'
               f'{_cell(tn, r(tn, normal), "맞게 승인", True)}{_cell(fp, r(fp, normal), "잘못 거절", False)}'
-              f'<span>실제 부도<br><b class="h">{default:,}명</b></span>'
-              f'{_cell(fn, r(fn, default), "놓친 부도", False)}{_cell(tp, r(tp, default), "맞게 거절", True)}</div>')
+              f'<span>실제 연체<br><b class="h">{default:,}명</b></span>'
+              f'{_cell(fn, r(fn, default), "놓친 연체", False)}{_cell(tp, r(tp, default), "맞게 거절", True)}</div>')
     lines = "".join(
         f'<div><span>{label}</span><em>{a:,} / {b:,}명</em><b class="{cls}">{r(a, b) * 100:.1f}%</b></div>'
-        for label, a, b, cls in (("부도 고객 중 거절", tp, default, ""), ("정상 고객 중 거절", fp, normal, "red"),
+        for label, a, b, cls in (("연체 고객 중 거절", tp, default, ""), ("정상 고객 중 거절", fp, normal, "red"),
                                  ("전체 승인율", approved, total, "")))
     return (f'<div class="row2">{V.card("혼동행렬", V.esc(ds), matrix)}'
             f'{V.card("한눈에", "", f"<div class=lines>{lines}</div>")}</div>')
@@ -186,10 +186,10 @@ def _policy(key, a, row, thr, is_key):
         thin_row = (f'<div class="r"><span>씬파일러 승인율</span><span>{V.pct(ta)} → {V.pct(tb)}'
                     f'{_chg((tb - ta) * 100, False, 1)}</span></div>')
     if key == "same_approval_rate":
-        q, t = "승인율을 똑같이 맞추면", ("부도가 더 적어요" if d_bad < 0 else "부도가 더 많아요")
+        q, t = "승인율을 똑같이 맞추면", ("연체가 더 적어요" if d_bad < 0 else "연체가 더 많아요")
         big = (f'<del>{V.pct(a["bad_rate"], 2)}</del><span>→</span><b>{V.pct(b["bad_rate"], 2)}</b>'
                f'{_chg(d_bad, True, 2)}')
-        cap = f'대손율 · 부도 {a["n_bad_approved"]:,}명 → {b["n_bad_approved"]:,}명'
+        cap = f'대손율 · 연체 {a["n_bad_approved"]:,}명 → {b["n_bad_approved"]:,}명'
         other = (f'<div class="r"><span>승인율</span><span>{V.pct(a["approval_rate"])} → {V.pct(b["approval_rate"])}'
                  f'{_chg(d_app, False, 1) if abs(d_app) >= 0.05 else ""}</span></div>')
     elif key == "same_bad_rate":
@@ -205,7 +205,7 @@ def _policy(key, a, row, thr, is_key):
         q, t = "승인 기준을 똑같이 두면", ("둘 다 좋아져요" if both else "승인율과 대손율이 함께 바뀌어요")
         big = (f'<del>{V.pct(a["approval_rate"])}</del><span>→</span><b>{V.pct(b["approval_rate"])}</b>'
                f'{_chg(d_app, False, 1)}')
-        cap = f"승인율 · 부도 확률 {thr:.0%} 미만 승인 · Test 고객 {a['n']:,}명"
+        cap = f"승인율 · 연체 확률 {thr:.0%} 미만 승인 · Test 고객 {a['n']:,}명"
         other = (f'<div class="r"><span>대손율</span><span>{V.pct(a["bad_rate"], 2)} → {V.pct(b["bad_rate"], 2)}'
                  f'{_chg(d_bad, True, 2)}</span></div>')
     return (f'<div class="p{" key" if is_key else ""}"><div class="q">{q}</div><div class="t">{t}</div>'
@@ -242,7 +242,7 @@ def _tab_ab():
     models, auc = data.get("models") or {}, data.get("test_auc") or {}
     tip = ("A: " + models.get("a", "기존 CB 모델") + (f" · AUC {auc['a']:.3f}" if auc.get("a") is not None else "")
            + " / B: " + models.get("b", "대안신용평가 모델") + (f" · AUC {auc['b']:.3f}" if auc.get("b") is not None else "")
-           + ". 같은 Test 고객을 두 모델로 각각 심사했어요. 대손율은 승인한 고객 중 실제 부도 비율이에요 (금액 정보가 없어 건수 기준).")
+           + ". 같은 Test 고객을 두 모델로 각각 심사했어요. 대손율은 승인한 고객 중 실제 연체 비율이에요 (금액 정보가 없어 건수 기준).")
     pol = data.get("policies") or {}
     a, rows, thr = pol.get("a") or {}, pol.get("policies") or {}, pol.get("threshold_a", 0.5)
     cards = "".join(_policy(k, a, rows[k], thr, k == "same_approval_rate")

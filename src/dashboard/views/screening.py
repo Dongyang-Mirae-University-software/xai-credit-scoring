@@ -44,7 +44,7 @@ def _start_view():
 
 
 # ---------------------------------------------------------------------------
-# 결과 화면 (2안): 위 두 칸 (계기판 · 판정 / 부도 확률) + 판단 근거 한 장
+# 결과 화면 (2안): 위 두 칸 (계기판 · 판정 / 연체 확률) + 판단 근거 한 장
 # ---------------------------------------------------------------------------
 def _summary_html(profile, result):
     """제목 아래 한 줄: 이름 · 나이 · 성별 · 월 소득 · 부채비율 · 연체 · 고객 유형."""
@@ -150,7 +150,7 @@ def _gauge(score, grade, approval_score):
 
 
 def _decision_html(result, explain):
-    """위 두 칸: 왼쪽 계기판 + 판정 · 신용 점수 · 승인 기준과의 차이 · 리스크 등급, 오른쪽 부도 확률 + 점 100개."""
+    """위 두 칸: 왼쪽 계기판 + 판정 · 신용 점수 · 승인 기준과의 차이 · 리스크 등급, 오른쪽 연체 확률 + 점 100개."""
     approved = result["approval_status"] == "APPROVED"
     tone = "ok" if approved else "fail"
     grade, score, prob = result["risk_grade"], result["credit_score"], result["default_probability"]
@@ -189,7 +189,7 @@ def _decision_html(result, explain):
         </div>
       </section>
       <section class="scr-card scr-prob">
-        <span class="scr-label">부도 확률</span>
+        <span class="scr-label">연체 확률</span>
         <div class="scr-prob-head"><strong class="scr-big {'' if approved else 'fail'}">{prob * 100:.1f}%</strong>
           <span>{avg}</span></div>
         <div class="scr-dots" role="img" aria-label="100명 중 {count}명">{dots}</div>
@@ -209,7 +209,7 @@ PERCENT_FIELDS = {"DebtRatio", "telecom_payment_rate", "utility_payment_rate"}
 
 
 def _risk_shap(explain, reason):
-    """부도 위험 기준 SHAP 기여도 (양수 = 위험 증가). shap_values 가 부도 쪽 값이라 그것을 쓰고,
+    """연체 위험 기준 SHAP 기여도 (양수 = 위험 증가). shap_values 가 연체 쪽 값이라 그것을 쓰고,
     없으면 rejection_reasons 의 승인 쪽 값(shap_contribution)을 뒤집는다."""
     value = (explain.get("shap_values") or {}).get(reason["feature"])
     if value is None and reason.get("shap_contribution") is not None:
@@ -291,10 +291,10 @@ def _why_html(explain, profile, result, approved):
 def _why_intro(explain, result):
     base = explain.get("base_value")
     if base is None:
-        return "부도 확률이 어떻게 정해졌는지 보여 줘요."
+        return "연체 확률이 어떻게 정해졌는지 보여 줘요."
     avg, prob = 1 / (1 + math.exp(-base)), result["default_probability"]
     tone = "ok" if result["approval_status"] == "APPROVED" else "fail"
-    return (f'부도 확률이 평균 고객 {avg * 100:.0f}%에서 이 고객 <b class="{tone}">{prob * 100:.0f}%</b>로 '
+    return (f'연체 확률이 평균 고객 {avg * 100:.0f}%에서 이 고객 <b class="{tone}">{prob * 100:.0f}%</b>로 '
             f'{"올라간" if prob >= avg else "내려간"} 이유예요.')
 
 

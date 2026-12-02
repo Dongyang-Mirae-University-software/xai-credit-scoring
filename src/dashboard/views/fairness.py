@@ -192,7 +192,7 @@ def _method(mitigation):
     thr, target = mitigation.get("threshold"), mitigation.get("target_approval_rate")
     parts = []
     if thr is not None:
-        parts.append(f"보정 전에는 모든 고객을 부도 확률 {thr:.0%} 미만이면 승인했어요.")
+        parts.append(f"보정 전에는 모든 고객을 연체 확률 {thr:.0%} 미만이면 승인했어요.")
     if target is not None:
         parts.append(f"보정 후에는 집단마다 기준을 따로 정해 승인율을 {target:.1%}로 맞췄어요."
                      if method == "threshold_adjustment" else f"보정 후 승인율은 {target:.1%}예요.")
@@ -202,7 +202,7 @@ def _method(mitigation):
                     for g in ("male", "female") for a in ages if f"{g}|{a}" in gt)
     body = f'<p class="ds" style="margin:0 0 14px">{V.esc(" ".join(parts))}</p>' if parts else ""
     if cells:
-        body += f'<div class="k" style="margin-bottom:8px">집단별 승인 기준 · 부도 확률이 이 값보다 낮으면 승인</div><div class="thr">{cells}</div>'
+        body += f'<div class="k" style="margin-bottom:8px">집단별 승인 기준 · 연체 확률이 이 값보다 낮으면 승인</div><div class="thr">{cells}</div>'
     limits = "".join(f'<div class="kv"><span>{V.esc(t)}</span><b style="font-weight:500">{V.esc(d)}</b></div>'
                      for t, d in LIMITS.get(method, []))
     if limits:

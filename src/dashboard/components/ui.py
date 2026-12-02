@@ -80,7 +80,7 @@ def section_head(title, sub=None, right=""):
 
 
 def term(main, tech):
-    """은행원 용어 + 작은 기술 용어. 예: term('부도 고객 적발률 차이', 'Equalized Odds, TPR 차이')"""
+    """은행원 용어 + 작은 기술 용어. 예: term('연체 고객 적발률 차이', 'Equalized Odds, TPR 차이')"""
     return f'{escape(main)}<small class="ui-term">{escape(tech)}</small>'
 
 

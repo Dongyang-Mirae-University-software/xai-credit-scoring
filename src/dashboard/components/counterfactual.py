@@ -60,7 +60,7 @@ def _change_row(c):
 
 
 def _hero(cf, result):
-    """결론 카드: 승인 가능 여부 · 큰 한 줄 · 부도 확률 / 신용 점수 → · 바꿀 정보 목록."""
+    """결론 카드: 승인 가능 여부 · 큰 한 줄 · 연체 확률 / 신용 점수 → · 바꿀 정보 목록."""
     plan = cf.get("combined") or {}
     changes = plan.get("changes") or []
     ok = bool(plan.get("success"))
@@ -81,7 +81,7 @@ def _hero(cf, result):
       <h3>{escape(title)}</h3>
       <p class="cf2-sub">바꿀 수 있는 정보만 움직여 찾은 가장 작은 변화예요. 고객 상담에 참고하세요.</p>
       <div class="cf2-figs">
-        <div><span>부도 확률</span><p><em>{_pct(cf["default_probability"])}</em>{ui.icon("arrow", "#B0B8C1", 18)}
+        <div><span>연체 확률</span><p><em>{_pct(cf["default_probability"])}</em>{ui.icon("arrow", "#B0B8C1", 18)}
           <b class="{tone}">{_pct(plan.get("new_probability", cf["default_probability"]))}</b></p>
           <small>승인 기준 {_pct(cf["approval_threshold"])} 미만</small></div>
         <div><span>신용 점수</span><p><em>{result["credit_score"]}점</em>{ui.icon("arrow", "#B0B8C1", 18)}
@@ -106,7 +106,7 @@ TIPS = {
 
 
 def _tips(cf):
-    """승인에 도움이 되는 방법: 바꿀 수 있는 정보마다 실제로 할 수 있는 일 + 그 효과(하나만 바꿨을 때 부도 확률).
+    """승인에 도움이 되는 방법: 바꿀 수 있는 정보마다 실제로 할 수 있는 일 + 그 효과(하나만 바꿨을 때 연체 확률).
     효과 숫자는 API 의 single_changes, 없으면 combined 의 바꿀 정보에서 가져온다."""
     seen, items = set(), []
     for c in (cf.get("single_changes") or []) + ((cf.get("combined") or {}).get("changes") or []):
@@ -121,7 +121,7 @@ def _tips(cf):
     for c in items[:SINGLE_MAX]:
         effect = (f'{escape(F.name(c["feature"]))} {_show(c, "current_value")} → '
                   f'{_show(c, "suggested_value")}')
-        prob = (f'면 부도 확률 <b>{_pct(c["new_probability"])}</b>' if c.get("new_probability") is not None
+        prob = (f'면 연체 확률 <b>{_pct(c["new_probability"])}</b>' if c.get("new_probability") is not None
                 else " (함께 바꿀 때)")
         rows.append(f'<li><strong>{escape(TIPS[c["feature"]])}</strong><span>{effect}{prob}</span></li>')
     return (f'<section class="cf2-card"><h3 class="cf2-side-title">승인에 도움이 되는 방법</h3>'
