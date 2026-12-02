@@ -1659,3 +1659,27 @@ div[role="dialog"]:has(.xai-find-sub) [data-testid="stFormSubmitButton"] button 
 .xai-png > summary em::after { content: "펼치기 ▾"; }
 .xai-png[open] > summary em::after { content: "접기 ▴"; }
 .xai-png img { display: block; width: 100%; max-width: 900px; height: auto; margin: 16px auto 0; }
+
+/* 브라우저 한 화면(1920 × 약 850px)에 탭 내용과 면책 문구까지 들어오게 여백 · 줄 높이를 줄인다 (#220) */
+/* 요약 탭 */
+.xs { gap: 12px; }
+.xs-card { padding: 20px 28px; }
+.xs-card h3 { margin-bottom: 8px; }
+.xs-hero h2 { margin-top: 12px; font-size: 26px; }
+.xs-reason { margin-top: 6px; font-size: 17px; }
+.xs-figs { margin-top: 18px; }
+.xs-figs strong { font-size: 36px; }
+.xs-track { margin: 12px 0 22px; }
+.xs-info li { padding: 8px 0; }
+.xs-factors li { padding: 7px 0; }
+/* 연체 확률이 정해진 과정 (Waterfall) */
+[data-testid="stTabs"] .xai-wf-card { gap: 14px; padding: 20px 28px; }
+[data-testid="stTabs"] .xai-wf-card .wf-track { height: 30px; }
+/* 모델이 중요하게 보는 정보 (Summary): 15줄은 그대로, 줄 높이와 카드 여백만 */
+.xai-card.xai-bs-card { gap: 12px; padding: 14px 28px; }
+[data-testid="stTabs"] .xai-card.xai-bs-card { padding: 14px 28px; }
+.bs2-head h3 { font-size: 22px; }
+.bs2-head p { margin-top: 4px; }
+.xai-bs-card .bs li, [data-testid="stTabs"] .xai-bs-card .bs li, [data-testid="stTabs"] .xai-sum-grid .bs li { height: 23px; }
+.xai-bs-card .bs-track, [data-testid="stTabs"] .xai-sum-grid .bs-track { height: 19px; }
+.xai-card.xai-png { margin-top: 8px; padding: 10px 28px; }
