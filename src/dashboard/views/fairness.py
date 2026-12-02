@@ -23,8 +23,8 @@ DEFAULT_CRITERIA = {"di_min": 0.8, "di_max": 1.25, "eo_max": 0.1}
 ATTRIBUTES = [("gender", "성별"), ("age_group", "연령대")]
 GENDER_LABELS = {"male": "남성", "female": "여성"}
 # 보정 방법 카드 제목: 대출 심사 담당자가 읽기 쉬운 말 (PR #185 리뷰 4번)
-METHOD_TITLES = {"threshold_adjustment": "집단마다 승인 기준 따로 정하기",
-                 "reweighting": "학습할 때 집단별 가중치 조정하기"}
+METHOD_TITLES = {"threshold_adjustment": "Threshold Adjustment",
+                 "reweighting": "Reweighting"}
 LIMITS = {"threshold_adjustment": [("실제 심사 적용", "성별 · 나이를 봐야 해서 어려움"),
                                    ("성별 값", "원본에 없어 임의로 만듦")]}
 
@@ -163,8 +163,8 @@ def _di_compare(before, after, criteria, lead):
     body = f'<div id="dirng" class="chart" style="height:{len(rows) * 92}px"></div>'
     tip = (f"초록 칸이 기준({_rule(criteria)})이에요. 보정 전 값에서 보정 후 값으로 어떻게 바뀌었는지 보여 주고, "
            "기준 밖 값은 빨강이에요. 1에 가까울수록 두 집단 승인율이 비슷해요.")
-    return V.card("보정 전후 승인율 비율" if after is not None else "승인율 비율", "", body,
-                  f'<span class="k">DI Ratio · 기준 {V.esc(_rule(criteria))}</span>', help=tip), chart
+    return V.card("DI Ratio 보정 전후" if after is not None else "DI Ratio", "", body,
+                  f'<span class="k">기준 {V.esc(_rule(criteria))}</span>', help=tip), chart
 
 
 def _eo_compare(before, after, criteria):
@@ -182,10 +182,10 @@ def _eo_compare(before, after, criteria):
     eo_max = criteria["eo_max"]
     top = max(0.2, math.ceil(max(vals + [eo_max]) * 1.15 / 0.05) * 0.05)
     chart = {"type": "eo", "rows": rows, "max": eo_max, "top": top}
-    right = f'<span class="k">Equalized Odds · 기준 {eo_max:.2f} 이하</span>'
+    right = f'<span class="k">기준 {eo_max:.2f} 이하</span>'
     tip = (f"정상 고객 승인 차이(TPR) = 잘 갚은 고객 중 승인된 비율이 집단끼리 얼마나 다른지, "
            f"연체 고객 승인 차이(FPR) = 연체한 고객 중 승인된 비율이 얼마나 다른지예요. 둘 다 {eo_max:.2f} 이하면 통과예요.")
-    return V.card("집단 간 오판 차이", "",
+    return V.card("Equalized Odds 보정 전후" if after is not None else "Equalized Odds", "",
                   f'<div id="eo" class="chart" style="height:130px"></div>', right, help=tip), chart
 
 
@@ -223,7 +223,7 @@ def _method(mitigation):
             if chart else side)
     tip = ("고객의 연체 확률이 막대 높이(승인 기준)보다 낮으면 승인해요. 막대가 높을수록 그 집단을 더 많이 승인해요. "
            f"보정 전에는 모든 집단이 같은 기준({'-' if thr is None else f'{thr:.0%}'})이었고, "
-           "보정 후에는 집단마다 기준을 달리 정해 승인율을 맞췄어요(Threshold Adjustment).")
+           "보정 후에는 집단마다 기준을 달리 정해 승인율을 맞췄어요.")
     right = (V.legend([("var(--bar-b)", "보정 전"), ("var(--accent)", "보정 후")]) if chart else "")
     return V.card(f"보정 방법 · {title}", "", body, right, help=tip), chart
 

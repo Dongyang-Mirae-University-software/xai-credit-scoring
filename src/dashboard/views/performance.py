@@ -70,7 +70,7 @@ def _curves(m, t, ok):
     lgd = [(ACCENT, f"우리 모델 ({name})")] + ([(BASELINE, f"기존 방식 ({_base_names(base)[1]})")] if base.get("roc_curve") else [])
     auc = m.get("auc")
     # #226: 설명 줄 없이, 과제 노션 이름(ROC Curve 등)은 제목 옆 작은 글자로만 둔다
-    roc_tag = f'<span class="k">ROC Curve · AUC {"-" if auc is None else f"{auc:.3f}"}</span>'
+    roc_tag = f'<span class="k">AUC {"-" if auc is None else f"{auc:.3f}"}</span>'
     chart = '<div id="{}" class="chart" style="height:330px"></div>'
     # #232: 뜻은 제목 오른쪽 '?' 에 마우스를 올리면 보인다
     thr_txt = f"연체 확률 {thr:.0%} 미만 승인" if thr is not None else "지금 승인 기준"
@@ -80,9 +80,9 @@ def _curves(m, t, ok):
     pr_tip = ("가로는 걸러낸 연체 고객 비율(Recall), 세로는 거절한 고객 중 실제 연체 비율(Precision)이에요. "
               "오른쪽 위에 붙을수록 좋아요. "
               + (f"점선은 모두 거절했을 때(연체율 {default_rate * 100:.1f}%)예요." if default_rate is not None else ""))
-    roc_card = V.card("연체 고객을 잘 골라내나요?", "", V.legend(lgd) + chart.format("roc"), roc_tag, help=roc_tip)
-    pr_card = V.card("거절한 고객, 실제로 연체하나요?", "", chart.format("pr"),
-                     '<span class="k">Precision-Recall Curve</span>', help=pr_tip)
+    roc_card = V.card("ROC Curve", "", V.legend(lgd) + chart.format("roc"), roc_tag, help=roc_tip)
+    pr_card = V.card("Precision-Recall Curve", "", chart.format("pr"),
+                     "", help=pr_tip)
 
     roc, pr = m.get("roc_curve") or {}, m.get("pr_curve") or {}
     series_roc, series_pr = [], []
@@ -164,7 +164,7 @@ def _confusion(m):
     tn, fp, fn, tp = (cm.get(k) for k in ("tn", "fp", "fn", "tp"))
     tag = '<span class="k">혼동행렬</span>'
     if None in (tn, fp, fn, tp):
-        return V.card("심사 결과", "", V.empty("혼동행렬 정보가 없어요."), tag)
+        return V.card("혼동행렬 (Confusion Matrix)", "", V.empty("혼동행렬 정보가 없어요."), tag)
     normal, default = tn + fp, fn + tp
     total = normal + default
     r = lambda a, b: a / b if b else 0  # noqa: E731
@@ -173,9 +173,9 @@ def _confusion(m):
               f'{_cell(tn, r(tn, normal), "맞게 승인", True)}{_cell(fp, r(fp, normal), "괜히 거절", False)}'
               f'<span>연체한 고객<br><b class="h">{default:,}명</b></span>'
               f'{_cell(fn, r(fn, default), "놓친 연체", False)}{_cell(tp, r(tp, default), "막은 연체", True)}</div>')
-    tip = ("Test 고객을 실제 결과(잘 갚음 / 연체)와 모델 판단(승인 / 거절)으로 나눈 표예요. "
+    tip = (f"Test 고객 {total:,}명을 실제 결과(잘 갚음 / 연체)와 모델 판단(승인 / 거절)으로 나눈 표예요. "
            "파랑은 맞게, 빨강은 틀리게 판단한 고객이고, 진할수록 그 줄에서 비율이 커요.")
-    return V.card(f"{total:,}명 심사 결과", "", matrix, tag, help=tip)
+    return V.card("혼동행렬 (Confusion Matrix)", "", matrix, tag, help=tip)
 
 
 # ---------------------------------------------------------------------------
@@ -242,7 +242,7 @@ def _experiment(data):
         items.append((f'필요 고객 수 · 검정력 {size["power"] * 100:.0f}%',
                       f'{size["applicants_total"]:,}명 (한쪽 {size["applicants_per_arm"]:,}명)'))
     rows = "".join(f'<div class="kv"><span>{V.esc(k)}</span><b>{V.esc(v)}</b></div>' for k, v in items)
-    return V.card("실제 A/B 실험이라면", "", rows,
+    return V.card("A/B 테스트", "", rows,
                   help="고객을 무작위로 반씩 나눠 두 모델로 심사했다고 가정하고, 대손율 차이가 우연이 아닌지 검정한 결과예요. "
                        "필요 고객 수는 그 차이를 잡아내려면 몇 명이 필요한지예요.")
 
@@ -409,7 +409,7 @@ def _tab_drift():
               f'<span><i style="background:var(--fail)"></i>{th["caution"]:g} 이상 경고</span>')
     sub_full = (f"학습 데이터(Train)와 분포를 비교해요. {th['stable']:g} 미만 안정, {th['stable']:g}~{th['caution']:g} 주의, "
                 f"{th['caution']:g} 이상 경고예요. 기준 확인 외 {max(n_sc - 1, 0)}개는 Test 데이터를 일부러 바꾼 시나리오예요.")
-    return (f'<div class="card"><h3>시나리오별 데이터 변화 감지 {V.help_icon(tip)}</h3>'
+    return (f'<div class="card"><h3>PSI · CSI 드리프트 감지 {V.help_icon(tip)}</h3>'
             f'<div class="scn" style="grid-template-columns:repeat({max(n_sc, 1)},1fr)">{cards}</div>'
             f'<div class="row" style="margin-top:12px;gap:10px">'
             f'<button class="linkbtn" data-open="mDrift">입력 정보 {len((next(iter((data.get("scenarios") or {}).values()), {}).get("csi") or {}))}개 전체 표 보기 (PSI · CSI)</button>'
