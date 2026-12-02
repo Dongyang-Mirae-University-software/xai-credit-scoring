@@ -224,10 +224,12 @@ def test_lookup_by_name_and_rrn():
     assert r.status_code == 200, r.text
     body = r.json()
     assert body['customer_id'] == 'C100001' and body['name'] == LOOKUP_EXAMPLE['name']
-    # 고객이 신청서에 적는 값(월소득 · 부양가족 수)과 그걸로 계산하는 부채비율은 주지 않는다
-    assert not {'rrn', 'MonthlyIncome', 'NumberOfDependents', 'DebtRatio'} & set(body)
+    # 부채비율 · 주민등록번호는 주지 않는다. 기록상 월소득 · 부양가족 수는 신청 정보를 미리 채우도록 준다
+    assert not {'rrn', 'DebtRatio'} & set(body)
     record = client.get('/customers/C100001').json()
     assert 'rrn' not in record
+    assert body['MonthlyIncome'] == record['MonthlyIncome']
+    assert body['NumberOfDependents'] == record['NumberOfDependents']
     assert body['MonthlyRepayment'] == round(record['DebtRatio'] / 100 * record['MonthlyIncome'])
     assert body == CustomerProfile.model_config['json_schema_extra']['examples'][0]   # Swagger 응답 예시 = 실제 응답
     # '-' 없이 보내도, 이름에 공백이 섞여도 같은 고객
