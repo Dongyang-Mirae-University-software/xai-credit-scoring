@@ -59,19 +59,6 @@ def _targets_and_pass(m):
 # ---------------------------------------------------------------------------
 # 대표 숫자 칸 + ROC · PR
 # ---------------------------------------------------------------------------
-def _hero_num(m, t, ok):
-    auc, base = m.get("auc"), m.get("baseline") or {}
-    kvs = [("목표", f"{t['auc']:.2f} 이상")]
-    if base.get("auc") is not None:
-        kvs.append((f"기준 모델 ({_base_names(base)[1]})", f"{base['auc']:.3f}"))
-    thr = (m.get("confusion_matrix") or {}).get("threshold")
-    minis = [(k, "-" if m.get(key) is None else f"{m[key]:.3f}")
-             for k, key in (("Precision", "precision"), ("Recall", "recall"), ("F1", "f1"))]
-    minis.append(("승인 기준", "-" if thr is None else f"{thr:.0%}"))
-    return V.hero_num("Test Set AUC-ROC", "-" if auc is None else f"{auc:.3f}",
-                      V.pass_badge(ok["auc"], "달성"), [(k, V.esc(v)) for k, v in kvs], minis)
-
-
 def _curves(m, t, ok):
     """ROC · PR 카드 두 장 (A안, #224): 큰 제목은 쉬운 질문, 과제 노션 용어(ROC Curve · AUC)는 아래 작은 줄."""
     base = m.get("baseline") or {}
@@ -126,16 +113,24 @@ def _curves(m, t, ok):
 # 목표 4칸
 # ---------------------------------------------------------------------------
 def _tiles(m, t, ok):
+    """자세한 지표 (#228): 목표 지표 4칸 + 분류 지표 4칸, 모두 같은 모양. 칸 아래에 목표와 달성 여부만 둔다."""
     psi, ks, auc, uplift = m.get("psi"), m.get("ks"), m.get("auc"), _uplift(m)
+    f3 = lambda v: "-" if v is None else f"{v:.3f}"  # noqa: E731
+    base_auc = (m.get("baseline") or {}).get("auc")
     items = [
-        (f"KS Statistic · 목표 {t['ks']:.2f}", "-" if ks is None else f"{ks:.3f}", ok["ks"]),
-        (f"씬파일러 AUC 향상 · 목표 +{t['thin_filer_uplift']:.2f}", "-" if uplift is None else f"{uplift:+.3f}", ok["uplift"]),
-        (f"PSI · 목표 {t['psi']:g} 미만", "-" if psi is None else ("< 0.001" if psi < 0.001 else f"{psi:.3f}"), ok["psi"]),
-        (f"AUC-ROC · 목표 {t['auc']:.2f}", "-" if auc is None else f"{auc:.3f}", ok["auc"]),
+        ("AUC-ROC", f3(auc), f"목표 {t['auc']:.2f} 이상", ok["auc"]),
+        ("KS Statistic", f3(ks), f"목표 {t['ks']:.2f} 이상", ok["ks"]),
+        ("씬파일러 AUC 향상", "-" if uplift is None else f"{uplift:+.3f}", f"목표 +{t['thin_filer_uplift']:.2f} 이상", ok["uplift"]),
+        ("PSI", "-" if psi is None else ("< 0.001" if psi < 0.001 else f"{psi:.3f}"), f"목표 {t['psi']:g} 미만", ok["psi"]),
+        ("Precision", f3(m.get("precision")), "", None),
+        ("Recall", f3(m.get("recall")), "", None),
+        ("F1", f3(m.get("f1")), "", None),
+        (f"기준 모델 AUC ({_base_names(m.get('baseline') or {})[1]})", f3(base_auc), "", None),
     ]
-    return '<div class="tiles">' + "".join(
-        f'<div class="tile"><span>{V.esc(k)}</span><b>{V.esc(v)}</b>'
-        f'<small class="{"" if o else "no"}">{"달성" if o else "미달"}</small></div>' for k, v, o in items) + "</div>"
+    state = lambda o: "" if o is None else f'<i class="{"" if o else "no"}">{"달성" if o else "미달"}</i>'  # noqa: E731
+    return '<div class="tiles t8">' + "".join(
+        f'<div class="tile"><span>{V.esc(k)}</span><b>{V.esc(v)}</b><small>{V.esc(sub)}{state(o)}</small></div>'
+        for k, v, sub, o in items) + "</div>"
 
 
 # ---------------------------------------------------------------------------
@@ -212,7 +207,7 @@ def _policy(key, a, row, thr, is_key):
         other = (f'<div class="r"><span>대손율</span><span>{V.pct(a["bad_rate"], 2)} → {V.pct(b["bad_rate"], 2)}'
                  f'{_chg(d_bad, True, 2)}</span></div>')
     return (f'<div class="p{" key" if is_key else ""}"><div class="q">{q}</div><div class="t">{t}</div>'
-            f'<div class="big">{big}</div><div class="cap">{cap}</div>{other}{thin_row}</div>')
+            f'<div class="big">{big}</div>{other}{thin_row}</div>')  # #228: 숫자 아래 작은 설명(cap)은 두지 않는다
 
 
 def _experiment(data):
@@ -230,7 +225,7 @@ def _experiment(data):
         items.append((f'필요 고객 수 · 검정력 {size["power"] * 100:.0f}%',
                       f'{size["applicants_total"]:,}명 (한쪽 {size["applicants_per_arm"]:,}명)'))
     rows = "".join(f'<div class="kv"><span>{V.esc(k)}</span><b>{V.esc(v)}</b></div>' for k, v in items)
-    return V.card("실제 A/B 실험이라면", "고객을 무작위로 반씩 나눠 실험했을 때", rows)
+    return V.card("실제 A/B 실험이라면", "", rows)
 
 
 def _tab_ab():
@@ -328,8 +323,9 @@ def _drift_cards(data):
         else:
             missed.append(title.split(" ")[0])
             flag = '<div class="flag r"><b>PSI·CSI 모두 놓침</b> · 고객 유형 비율 확인 필요</div>'
-        cards.append(f'<div class="s{"" if is_base else " alert"}"><h4>{V.esc(title)}</h4>'
-                     f'<p>{V.esc(_scenario_desc(key, s, base))}</p>{"".join(kv)}{flag}</div>')
+        # #228: 시나리오 설명 줄은 두지 않고, 마우스를 올리면 보이게 한다
+        cards.append(f'<div class="s{"" if is_base else " alert"}" title="{V.esc(_scenario_desc(key, s, base))}">'
+                     f'<h4>{V.esc(title)}</h4>{"".join(kv)}{flag}</div>')
     return "".join(cards), missed
 
 
@@ -395,7 +391,6 @@ def _tab_drift():
     sub_full = (f"학습 데이터(Train)와 분포를 비교해요. {th['stable']:g} 미만 안정, {th['stable']:g}~{th['caution']:g} 주의, "
                 f"{th['caution']:g} 이상 경고예요. 기준 확인 외 {max(n_sc - 1, 0)}개는 Test 데이터를 일부러 바꾼 시나리오예요.")
     return (f'<div class="card"><h3>시나리오별 데이터 변화 감지 {V.help_icon(tip)}</h3>'
-            f'<p class="sub">기준 = 학습(Train) 데이터 · {CIRCLED[0]}~{CIRCLED[max(n_sc - 2, 0)]} = Test 데이터를 일부러 바꾼 가상 상황</p>'
             f'<div class="scn" style="grid-template-columns:repeat({max(n_sc, 1)},1fr)">{cards}</div>'
             f'<div class="row" style="margin-top:12px;gap:10px">'
             f'<button class="linkbtn" data-open="mDrift">입력 정보 {len((next(iter((data.get("scenarios") or {}).values()), {}).get("csi") or {}))}개 전체 표 보기 (PSI · CSI)</button>'
@@ -429,9 +424,7 @@ def _main():
     roc_card, pr_card, charts = _curves(metrics, t, ok)
     body = (V.head(TITLE, meta)
             + f'<div class="row3">{roc_card}{pr_card}{_confusion(metrics)}</div>'
-            + V.fold("자세한 지표 · AUC, KS, F1, 씬파일러, PSI",
-                     f'<div class="hero" style="grid-template-columns:330px minmax(0,1fr);align-items:start">'
-                     f'{_hero_num(metrics, t, ok)}{_tiles(metrics, t, ok)}</div>')
+            + V.fold("자세한 지표 · AUC, KS, 씬파일러, PSI, F1", _tiles(metrics, t, ok))
             + V.bonus("기존 모델과 비교 (A/B 테스트)", _tab_ab())
             + V.bonus("데이터 변화 감지 (PSI · CSI)", _tab_drift()))
     V.render("mv-perf", body, {"charts": charts})
