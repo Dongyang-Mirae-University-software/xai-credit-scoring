@@ -81,29 +81,52 @@ def _label_of(attr):
 # ---------------------------------------------------------------------------
 # 대표 숫자 칸
 # ---------------------------------------------------------------------------
+PLAIN_ATTR = {"age_group": "나이", "gender": "성별"}
+
+
 def _hero(before, after, mitigation, criteria, lead):
+    """대표 숫자 칸 (A안, #224): 큰 이름은 쉬운 말('나이에 따른 승인율 차이'), DI Ratio 값 · 기준은 그대로 남긴다.
+    가로 막대: 1 = 두 집단 승인율이 같음, 초록 칸 = 기준, 검은 눈금 = 지금, 회색 눈금 = 보정 전."""
     now = after or before
     attrs_now, attrs_b = now.get("by_attribute", {}), before.get("by_attribute", {})
     di_a, ok_a = _di_of(attrs_now.get(lead), criteria)
-    kvs = [("기준", V.esc(_rule(criteria)))]
-    if after is not None:
-        di_b, ok_b = _di_of(attrs_b.get(lead), criteria)
+    di_b, ok_b = _di_of(attrs_b.get(lead), criteria) if after is not None else (None, None)
+    lo, hi = 0.5, 1.5
+    pos = lambda v: min(max((v - lo) / (hi - lo), 0), 1) * 100  # noqa: E731
+    band_hi = criteria.get("di_max") or hi
+    marks = (f'<i class="b" style="left:{pos(di_b):.1f}%" title="보정 전 {di_b:.2f}"></i>' if di_b is not None else "")
+    marks += f'<i style="left:{pos(di_a):.1f}%" title="지금 {di_a:.2f}"></i>' if di_a is not None else ""
+    scale = (f'<div class="scale"><div class="band" style="left:{pos(criteria["di_min"]):.1f}%;'
+             f'right:{100 - pos(band_hi):.1f}%"></div>{marks}</div>'
+             f'<div class="scale-l"><span>불리</span><span>1 = 같음</span><span>유리</span></div>')
+    rows = f'<div class="kv" style="margin-top:14px"><span>DI Ratio 기준</span><b>{V.esc(_rule(criteria))}</b></div>'
+    if di_b is not None:
         b_txt = V.esc(fmt_value(di_b, ok_b, criteria))
-        kvs.append(("보정 전 → 후", f'{f"<span class=red>{b_txt}</span>" if ok_b is False else b_txt} → '
-                                   f'{V.esc(fmt_value(di_a, ok_a, criteria))}'))
-    minis = []
-    for attr, label in ATTRIBUTES:
-        if attr != lead and attr in attrs_now:
-            v, ok = _di_of(attrs_now.get(attr), criteria)
-            minis.append((f"{label} DI Ratio", fmt_value(v, ok, criteria)))
-    for key, name in (("equalized_odds_tpr_diff", "TPR 차이"), ("equalized_odds_fpr_diff", "FPR 차이")):
-        v = now.get(key)
-        minis.append((name, fmt_value(v, eo_ok(v, criteria), criteria)))
-    auc = ((mitigation or {}).get("after") or {}).get("auc")
-    if auc is not None:
-        minis.append(("보정 후 AUC", f"{auc:.3f}"))
-    return V.hero_num(f"{_label_of(lead)} 승인율 비율 (DI Ratio)", fmt_value(di_a, ok_a, criteria),
-                      V.pass_badge(ok_a), kvs, minis[:4])
+        rows += (f'<div class="kv"><span>보정 전 → 후</span><b>{f"<span class=red>{b_txt}</span>" if ok_b is False else b_txt}'
+                 f' → {V.esc(fmt_value(di_a, ok_a, criteria))}</b></div>')
+    term = V.term("DI Ratio · 1에 가까울수록 공평")
+    return (f'<div class="num"><span class="k">{PLAIN_ATTR.get(lead, _label_of(lead))}별 승인율 차이</span>'
+            f'<div class="v">{V.esc(fmt_value(di_a, ok_a, criteria))} {V.pass_badge(ok_a, "공평해요", "차이 있어요")}</div>'
+            f'{scale}{rows}{term}</div>')
+
+
+def _lead(before, after, criteria):
+    """결론 한 문장 (A안, #224): 모든 속성 DI 와 Equalized Odds 가 기준 안인지 + 보정 후 집단 승인율 범위."""
+    now = after or before
+    attrs = now.get("by_attribute", {})
+    di_all = [_di_of(attrs.get(a), criteria)[1] for a, _ in ATTRIBUTES if a in attrs]
+    eo_all = [eo_ok(now.get(k), criteria) for k in ("equalized_odds_tpr_diff", "equalized_odds_fpr_diff")
+              if now.get(k) is not None]
+    rates = [v for a, _ in ATTRIBUTES for v in ((attrs.get(a) or {}).get("approval_rates") or {}).values()]
+    if di_all and all(di_all) and all(eo_all):
+        sentence, verdict = "성별 · 나이와 상관없이 공평해요", V.badge("통과", "ok")
+    elif di_all and all(di_all):
+        sentence, verdict = "승인율은 공평, 오판 차이는 남아요", V.badge("일부 미달", "no")
+    else:
+        sentence, verdict = "일부 집단 승인율 차이가 커요", V.badge("미달", "no")
+    sub = (f"{'보정 후 ' if after is not None else ''}모든 집단 승인율 {min(rates) * 100:.1f} ~ {max(rates) * 100:.1f}%"
+           if rates else "")
+    return V.lead(sentence, verdict, sub)
 
 
 # ---------------------------------------------------------------------------
@@ -132,7 +155,9 @@ def _bars(before, after):
              "line": overall * 100 if overall is not None else None}
     desc = (f"점선 = {'보정 후 ' if after is not None else ''}전체 승인율 {V.pct(overall)}" if overall is not None else "")
     right = V.legend(([("var(--bar-b)", "보정 전")] if after is not None else []) + [("var(--accent)", "보정 후" if after is not None else "승인율")])
-    return V.card("집단별 승인율", V.esc(desc), '<div id="colb" class="chart" style="height:300px"></div>', right), chart
+    title = "집단별 승인율"
+    term = V.term("집단별 승인율 막대 차트" + (" · Mitigation 전/후 비교" if after is not None else ""))
+    return V.card(title, V.esc(desc), '<div id="colb" class="chart" style="height:300px"></div>' + term, right), chart
 
 
 # ---------------------------------------------------------------------------
@@ -207,7 +232,7 @@ def _method(mitigation):
                      for t, d in LIMITS.get(method, []))
     if limits:
         body += f'<div class="k" style="margin:16px 0 2px">한계</div>{limits}'
-    return V.fold(f"보정 방법 · {title}", f'<div class="card">{body}</div>')
+    return V.card(f"보정 방법 · {title}", "", body)
 
 
 # ---------------------------------------------------------------------------
@@ -243,12 +268,12 @@ def _main():
     bars, colb = _bars(before, after)
     di_card, dir_chart = _di_compare(before, after, criteria, lead)
     eo_card, eo_chart = _eo_compare(before, after, criteria)
-    body = (V.head(TITLE, meta)
+    # A안 (#224): 결론 한 문장 → 필수(DI Ratio 수치 · 집단별 승인율 보정 전/후) → 나머지는 '자세한 지표'에 접어 둔다
+    detail = f'<div class="row2">{di_card}{eo_card}</div>' + (_method(mitigation) if after is not None else "")
+    body = (V.head(TITLE, meta) + _lead(before, after, criteria)
             + f'<div class="hero">{_hero(before, after, mitigation, criteria, lead)}{bars}</div>'
-            + f'<div class="row2">{di_card}{eo_card}</div>')
-    if after is not None:
-        body += _method(mitigation)
-    else:
+            + V.fold("자세한 지표 · DI 보정 전후, Equalized Odds, 보정 방법", detail))
+    if after is None:
         body += V.report_missing("fairness_mitigation")
     V.render("mv-fair", body, {"charts": {"colb": colb, "dirng": dir_chart, "eo": eo_chart}})
 

@@ -72,20 +72,24 @@ def _hero_num(m, t, ok):
                       V.pass_badge(ok["auc"], "달성"), [(k, V.esc(v)) for k, v in kvs], minis)
 
 
-def _curves(m):
+def _curves(m, t, ok):
+    """ROC · PR 카드 두 장 (A안, #224): 큰 제목은 쉬운 질문, 과제 노션 용어(ROC Curve · AUC)는 아래 작은 줄."""
     base = m.get("baseline") or {}
     name = _algorithm(m.get("model"))
     base_full = _base_names(base)[0]
     default_rate = m["n_default"] / m["n"] if m.get("n") and m.get("n_default") is not None else None
     cm = m.get("confusion_matrix") or {}
-    roc_ds = f"파랑 {name}" + (f" · 회색 {base_full}" if base.get("roc_curve") else "")
-    pr_ds = (f"점선 = 연체율 {default_rate * 100:.1f}%" if default_rate is not None else "")
-    pr_ds += ("" if not base.get("pr_curve") else (" · " if pr_ds else "") + f"회색 {base_full}")
-    body = ('<div class="card"><div class="pair">'
-            f'<div><div class="ttl">ROC Curve</div><div class="ds">{V.esc(roc_ds)}</div>'
-            '<div id="roc" class="chart" style="height:300px;margin-top:12px"></div></div>'
-            f'<div><div class="ttl">Precision-Recall Curve</div><div class="ds">{V.esc(pr_ds)}</div>'
-            '<div id="pr" class="chart" style="height:300px;margin-top:12px"></div></div></div></div>')
+    thr = cm.get("threshold")
+    lgd = [(ACCENT, f"우리 모델 ({name})")] + ([(BASELINE, f"기존 방식 ({_base_names(base)[1]})")] if base.get("roc_curve") else [])
+    auc = m.get("auc")
+    roc_term = (f"ROC Curve · AUC {'-' if auc is None else f'{auc:.3f}'} · 목표 {t['auc']:.2f} "
+                f"{V.pass_badge(ok['auc'], '달성')}")
+    pr_term = "Precision-Recall Curve" + (f" · 점선 = 연체율 {default_rate * 100:.1f}%" if default_rate is not None else "")
+    chart = '<div id="{}" class="chart" style="height:180px"></div>'
+    roc_card = V.card("연체 고객을 잘 골라내나요?", "왼쪽 위에 붙을수록 좋아요",
+                      V.legend(lgd) + chart.format("roc") + V.term(roc_term))
+    pr_card = V.card("거절한 고객, 실제로 연체하나요?", "오른쪽 위에 붙을수록 좋아요",
+                     chart.format("pr") + V.term(V.esc(pr_term)))
 
     roc, pr = m.get("roc_curve") or {}, m.get("pr_curve") or {}
     series_roc, series_pr = [], []
@@ -104,14 +108,20 @@ def _curves(m):
         roc_pt = [cm["fp"] / (cm["fp"] + cm["tn"]), m["recall"]]
     if m.get("recall") is not None and m.get("precision") is not None:
         pr_pt = [m["recall"], m["precision"]]
+    now = "지금 기준"
+    roc_label = [now, f"연체 {roc_pt[1]:.1%} 거름"] if roc_pt else None
+    pr_label = [now, f"거절 중 {pr_pt[1]:.1%} 연체"] if pr_pt else None
     charts = {
-        "roc": {"type": "line", "series": series_roc, "xl": "잘못 거절한 정상 고객 비율 (FPR)",
-                "yl": "걸러낸 연체 고객 비율 (TPR)", "xs": "FPR", "ys": "TPR", "ref": [[0, 0], [1, 1]], "pt": roc_pt},
-        "pr": {"type": "line", "series": series_pr, "xl": "걸러낸 연체 고객 비율 (Recall)",
-               "yl": "거절 중 실제 연체 비율 (Precision)", "xs": "Recall", "ys": "Precision",
-               "ref": [[0, default_rate], [1, default_rate]] if default_rate is not None else None, "pt": pr_pt},
+        "roc": {"type": "line", "series": series_roc, "xl": "잘못 거절한 정상 고객 비율 (FPR) →",
+                "yl": "걸러낸 연체 고객 비율 (TPR) →", "xs": "FPR", "ys": "TPR", "ref": [[0, 0], [1, 1]], "pt": roc_pt,
+                "ptLabel": roc_label, "refLabel": {"x": 0.62, "y": 0.62, "dy": 16, "text": "동전 던지기 수준"}},
+        "pr": {"type": "line", "series": series_pr, "xl": "걸러낸 연체 고객 비율 (Recall) →",
+               "yl": "거절 중 실제 연체 비율 (Precision) →", "xs": "Recall", "ys": "Precision",
+               "ref": [[0, default_rate], [1, default_rate]] if default_rate is not None else None, "pt": pr_pt,
+               "ptLabel": pr_label, "ptLabelAt": [0.98, 0.62],
+               "refLabel": {"x": 0.02, "y": default_rate, "dy": -6, "text": "모두 거절 시"} if default_rate is not None else None},
     }
-    return body, charts
+    return roc_card, pr_card, charts
 
 
 # ---------------------------------------------------------------------------
@@ -140,27 +150,25 @@ def _cell(value, rate, label, correct):
     return f'<div class="c" style="background:{bg};color:{fg}"><b>{value:,}</b><span>{label} {rate * 100:.1f}%</span></div>'
 
 
-def _confusion_row(m):
+def _confusion(m):
+    """혼동행렬 히트맵 카드 (A안, #224): 칸 이름은 쉬운 말 + 사람 수, '혼동행렬' 용어는 아래 작은 줄."""
     cm = m.get("confusion_matrix") or {}
     tn, fp, fn, tp = (cm.get(k) for k in ("tn", "fp", "fn", "tp"))
     threshold = cm.get("threshold")
-    ds = f"승인 기준: 연체 확률 {threshold:.0%} 미만" if threshold is not None else ""
+    term = V.term("혼동행렬" + (f" · 승인 기준 연체 확률 {threshold:.0%} 미만" if threshold is not None else ""))
     if None in (tn, fp, fn, tp):
-        return V.card("혼동행렬", V.esc(ds), V.empty("혼동행렬 정보가 없어요."))
+        return V.card("심사 결과가 이렇게 나뉘어요", "", V.empty("혼동행렬 정보가 없어요.") + term)
     normal, default = tn + fp, fn + tp
-    total, approved = normal + default, tn + fn
+    total = normal + default
     r = lambda a, b: a / b if b else 0  # noqa: E731
-    matrix = (f'<div class="cm"><span></span><span>예측: 승인</span><span>예측: 거절</span>'
-              f'<span>실제 정상<br><b class="h">{normal:,}명</b></span>'
-              f'{_cell(tn, r(tn, normal), "맞게 승인", True)}{_cell(fp, r(fp, normal), "잘못 거절", False)}'
-              f'<span>실제 연체<br><b class="h">{default:,}명</b></span>'
-              f'{_cell(fn, r(fn, default), "놓친 연체", False)}{_cell(tp, r(tp, default), "맞게 거절", True)}</div>')
-    lines = "".join(
-        f'<div><span>{label}</span><em>{a:,} / {b:,}명</em><b class="{cls}">{r(a, b) * 100:.1f}%</b></div>'
-        for label, a, b, cls in (("연체 고객 중 거절", tp, default, ""), ("정상 고객 중 거절", fp, normal, "red"),
-                                 ("전체 승인율", approved, total, "")))
-    return (f'<div class="row2">{V.card("혼동행렬", V.esc(ds), matrix)}'
-            f'{V.card("한눈에", "", f"<div class=lines>{lines}</div>")}</div>')
+    matrix = (f'<div class="cm"><span></span><span>승인</span><span>거절</span>'
+              f'<span>잘 갚은 고객<br><b class="h">{normal:,}명</b></span>'
+              f'{_cell(tn, r(tn, normal), "맞게 승인", True)}{_cell(fp, r(fp, normal), "괜히 거절", False)}'
+              f'<span>연체한 고객<br><b class="h">{default:,}명</b></span>'
+              f'{_cell(fn, r(fn, default), "놓친 연체", False)}{_cell(tp, r(tp, default), "막은 연체", True)}</div>')
+    caught = round(r(tp, default) * 100)
+    say = f'<p class="say1">연체 100명 중 <b>{caught}명</b>을 막아요</p>'
+    return V.card(f"{total:,}명 심사 결과", "파랑 = 맞음 · 빨강 = 틀림", matrix + say + term)
 
 
 # ---------------------------------------------------------------------------
@@ -407,6 +415,19 @@ def _tab_drift():
 # ---------------------------------------------------------------------------
 # 페이지
 # ---------------------------------------------------------------------------
+def _lead(m, ok):
+    """결론 한 문장: 연체 고객 10명 중 몇 명을 걸러내는지 + 정상 고객을 잘못 거절하는 비율 (A안, #224)."""
+    cm = m.get("confusion_matrix") or {}
+    recall, fp, tn = m.get("recall"), cm.get("fp"), cm.get("tn")
+    all_ok = all(ok.values())
+    verdict = V.badge("목표 달성", "ok") if all_ok else V.badge("일부 미달", "no")
+    sentence = (f"연체 고객 10명 중 {round(recall * 10)}명을 걸러내요" if recall is not None
+                else "최종 모델 성능")
+    sub = (f"정상 고객 거절은 {fp / (fp + tn) * 100:.1f}%예요"
+           if fp is not None and tn is not None and (fp + tn) else "")
+    return V.lead(sentence, verdict, sub)
+
+
 def _main():
     try:
         metrics = api_client.metrics()
@@ -423,11 +444,12 @@ def _main():
     model = (metrics.get("model") or "").removesuffix(".joblib")
     meta = " · ".join(p for p in (f"{DATASET_LABEL} {n:,}명" if n else None, model or None) if p)
     t, ok = _targets_and_pass(metrics)
-    curves, charts = _curves(metrics)
-    body = (V.head(TITLE, meta)
-            + f'<div class="hero">{_hero_num(metrics, t, ok)}{curves}</div>'
-            + _tiles(metrics, t, ok)
-            + _confusion_row(metrics)
+    roc_card, pr_card, charts = _curves(metrics, t, ok)
+    body = (V.head(TITLE, meta) + _lead(metrics, ok)
+            + f'<div class="row3">{roc_card}{pr_card}{_confusion(metrics)}</div>'
+            + V.fold("자세한 지표 · AUC, KS, F1, 씬파일러, PSI",
+                     f'<div class="hero" style="grid-template-columns:330px minmax(0,1fr);align-items:start">'
+                     f'{_hero_num(metrics, t, ok)}{_tiles(metrics, t, ok)}</div>')
             + V.bonus("기존 모델과 비교 (A/B 테스트)", _tab_ab())
             + V.bonus("데이터 변화 감지 (PSI · CSI)", _tab_drift()))
     V.render("mv-perf", body, {"charts": charts})
