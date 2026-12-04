@@ -161,7 +161,7 @@ def _di_compare(before, after, criteria, lead):
     hi = max(1.5, math.ceil((max(vals + [di_max]) + 0.1) * 10) / 10)
     chart = {"type": "dirange", "rows": rows, "band": [di_min, di_max], "lo": lo, "hi": hi,
              "ticks": sorted({lo, di_min, 1, di_max, hi})}
-    body = f'<div id="dirng" class="chart" style="height:{len(rows) * 80}px"></div>'
+    body = f'<div class="vc"><div id="dirng" class="chart" style="height:{len(rows) * 80}px"></div></div>'
     tip = (f"초록 칸이 기준({_rule(criteria)})이에요. 보정 전 값에서 보정 후 값으로 어떻게 바뀌었는지 보여 주고, "
            "기준 밖 값은 빨강이에요. 1에 가까울수록 두 집단 승인율이 비슷해요.")
     return V.card("DI Ratio 보정 전후" if after is not None else "DI Ratio", "", body,
@@ -187,7 +187,7 @@ def _eo_compare(before, after, criteria):
     tip = (f"정상 고객 승인 차이(TPR) = 잘 갚은 고객 중 승인된 비율이 집단끼리 얼마나 다른지, "
            f"연체 고객 승인 차이(FPR) = 연체한 고객 중 승인된 비율이 얼마나 다른지예요. 둘 다 {eo_max:.2f} 이하면 통과예요.")
     return V.card("Equalized Odds 보정 전후" if after is not None else "Equalized Odds", "",
-                  f'<div id="eo" class="chart" style="height:130px"></div>', right, help=tip), chart
+                  f'<div class="vc"><div id="eo" class="chart" style="height:130px"></div></div>', right, help=tip), chart
 
 
 # ---------------------------------------------------------------------------
@@ -195,7 +195,7 @@ def _eo_compare(before, after, criteria):
 # ---------------------------------------------------------------------------
 def _method(mitigation):
     """보정 방법 (#232): 집단별 승인 기준을 막대로(회색 = 보정 전 모두 같은 기준, 파랑 = 보정 후 집단별 기준),
-    오른쪽에 보정 전 기준 · 보정 후 승인율 · 한계. 읽는 법은 제목 오른쪽 '?'."""
+    그래프 아래 한 줄에 보정 전 기준 · 보정 후 승인율 · 한계. 읽는 법은 제목 오른쪽 '?'."""
     method = mitigation.get("method", "")
     title = METHOD_TITLES.get(method, method)
     thr, target = mitigation.get("threshold"), mitigation.get("target_approval_rate")
@@ -211,16 +211,16 @@ def _method(mitigation):
                    for a in row]
     chart = {"type": "colbars", "groups": groups, "attrs": heads, "lo": 0, "hi": 100, "line": None} if groups else None
 
-    side = ""
+    # 그래프 아래 한 줄: 보정 전 기준 · 보정 후 승인율 · 한계 2개 (옆에 세로로 쌓으면 카드가 길어져 화면이 넘침)
+    cells = []
     if thr is not None:
-        side += f'<div class="kv"><span>보정 전 승인 기준</span><b>모두 {thr:.0%} 미만</b></div>'
+        cells.append(("보정 전 승인 기준", f"모두 {thr:.0%} 미만", ""))
     if target is not None:
-        side += f'<div class="kv"><span>보정 후 승인율</span><b>{target:.1%}</b></div>'
-    limits = "".join(f'<div class="kv"><span>{V.esc(t)}</span><b style="font-weight:500">{V.esc(d)}</b></div>'
-                     for t, d in LIMITS.get(method, []))
-    if limits:
-        side += f'<div class="k" style="margin:18px 0 2px">한계</div>{limits}'
-    body = (f'<div class="mth"><div id="mth" class="chart" style="height:180px"></div><div>{side}</div></div>'
+        cells.append(("보정 후 승인율", f"{target:.1%}", ""))
+    cells += [(f"한계 · {t}", d, " lim") for t, d in LIMITS.get(method, [])]
+    side = "".join(f'<div class="mi{c}"><span>{V.esc(t)}</span><b>{V.esc(d)}</b></div>' for t, d, c in cells)
+    side = f'<div class="mth-info">{side}</div>' if side else ""
+    body = (f'<div class="vc"><div id="mth" class="chart" style="height:150px"></div></div>{side}'
             if chart else side)
     tip = ("고객의 연체 확률이 막대 높이(승인 기준)보다 낮으면 승인해요. 막대가 높을수록 그 집단을 더 많이 승인해요. "
            f"보정 전에는 모든 집단이 같은 기준({'-' if thr is None else f'{thr:.0%}'})이었고, "

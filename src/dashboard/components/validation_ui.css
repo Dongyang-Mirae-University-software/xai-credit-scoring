@@ -56,9 +56,15 @@
 .mv .fair-bot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
 /* 윗줄(.fair-top)과 같은 열 너비라 카드 좌우 끝이 위아래로 맞는다 */
 .mv .fair-bot.m { grid-template-columns: 340px minmax(0, 2fr) minmax(0, 3fr); }
-.mv .fair-bot .mth { gap: 20px; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
-.mv .fair-bot .mth .kv { flex-direction: column; gap: 2px; padding: 6px 0; }
-.mv .fair-bot .mth .kv:first-child { border-top: 0; }
+/* 그래프를 카드 남은 높이의 가운데에 둔다 (아래 빈 공간 없앰) */
+.mv .fair-bot .vc { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+/* 보정 방법: 그래프 아래 한 줄 정보 (보정 전 기준 · 보정 후 승인율 · 한계 2개) */
+.mv .mth-info { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.mv .mth-info .mi { display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.4; }
+.mv .mth-info .mi span { color: var(--ink-3); }
+.mv .mth-info .mi b { color: var(--ink); font-weight: 700; }
+.mv .mth-info .mi.lim b { font-weight: 500; color: var(--ink-2); }
+@media (max-width: 700px) { .mv .mth-info { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 1400px) { .mv .fair-bot.m { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .mv .fair-bot.m > :last-child { grid-column: 1 / -1; } }
 @media (max-width: 1100px) { .mv .fair-bot, .mv .fair-bot.m { grid-template-columns: 1fr; } }
 .mv .card.di { display: flex; flex-direction: column; }
