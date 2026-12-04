@@ -73,7 +73,7 @@ def _curves(m, t, ok):
     roc_tag = f'<span class="k">AUC {"-" if auc is None else f"{auc:.3f}"}</span>'
     # 범례는 두 카드 모두 제목 줄 오른쪽에 둔다: 그래프 위치 · 크기가 두 카드에서 같아진다
     head_lgd = V.legend(lgd)
-    chart = '<div id="{}" class="chart" style="height:170px"></div>'
+    chart = '<div id="{}" class="chart" style="height:160px"></div>'
     # #232: 뜻은 제목 오른쪽 '?' 에 마우스를 올리면 보인다
     thr_txt = f"연체 확률 {thr:.0%} 미만 승인" if thr is not None else "지금 승인 기준"
     roc_tip = ("승인 기준을 바꿔 가며, 걸러낸 연체 고객 비율(세로)과 잘못 거절한 정상 고객 비율(가로)을 이은 곡선이에요. "
@@ -183,10 +183,11 @@ def _confusion(m):
     matrix = (f'<div class="cm cm2"><span></span><span class="ch2">승인 <small>정상 예측</small></span>'
               f'<span class="ch2">거절 <small>연체 예측</small></span>'
               f'<span class="rh">실제 정상<b>{normal:,}명</b></span>'
-              f'{_cell(tn, r(tn, normal), "TN", "맞게 승인", True)}{_cell(fp, r(fp, normal), "FP", "괜히 거절", False)}'
+              f'{_cell(tn, r(tn, normal), "TN", "True Negative", True)}{_cell(fp, r(fp, normal), "FP", "False Positive", False)}'
               f'<span class="rh">실제 연체<b>{default:,}명</b></span>'
-              f'{_cell(fn, r(fn, default), "FN", "놓친 연체", False)}{_cell(tp, r(tp, default), "TP", "막은 연체", True)}</div>')
+              f'{_cell(fn, r(fn, default), "FN", "False Negative", False)}{_cell(tp, r(tp, default), "TP", "True Positive", True)}</div>')
     tip = (f"Test 고객 {total:,}명을 실제 결과(세로: 정상 / 연체)와 모델 판단(가로: 승인 / 거절)으로 나눈 표예요. "
+           "Positive = 연체(거절), Negative = 정상(승인)이에요. "
            "검은 숫자는 맞게, 빨간 숫자는 틀리게 판단한 고객이에요. 퍼센트와 막대는 그 줄(실제 고객) 안에서의 비율이에요.")
     return V.card("혼동행렬 (Confusion Matrix)", "", matrix, tag, help=tip)
 

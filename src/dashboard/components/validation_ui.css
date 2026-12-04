@@ -98,7 +98,10 @@
 .mv .stat-grid .cm .c { padding: 2px 14px; display: flex; flex-direction: column; justify-content: center; }
 /* 혼동행렬: 칸 바탕은 모두 같은 회색, 틀린 판단만 빨간 숫자, 아래 막대 = 그 줄 안 비율 */
 .mv .cm.cm2 { grid-template-columns: 96px 1fr 1fr; }
-.mv .cm2 .ch2 { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+/* 칸 사이 간격을 넓히고(4 → 8 · 12px), 열 제목은 칸 가운데 위에 띄워 둔다 (칸 왼쪽 끝과 한 줄로 붙어 보이지 않게) */
+/* 행 제목 열은 글자 너비만큼만 (96px 고정이면 '실제 정상'과 칸 사이가 크게 빔) */
+.mv .stat-grid .cm.cm2 { grid-template-columns: max-content 1fr 1fr; column-gap: 14px; row-gap: 8px; }
+.mv .cm2 .ch2 { font-size: 13px; font-weight: 600; color: var(--ink-2); justify-self: center; align-self: end !important; padding-bottom: 2px; }
 .mv .cm2 .ch2 small { font-size: 12px; font-weight: 500; color: var(--ink-3); margin-left: 4px; }
 .mv .cm2 .rh { display: flex; flex-direction: column; gap: 2px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .mv .cm2 .rh b { font-size: 13px; font-weight: 500; color: var(--ink-3); }
