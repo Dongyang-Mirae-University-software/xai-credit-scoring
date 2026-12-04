@@ -161,7 +161,7 @@ def _di_compare(before, after, criteria, lead):
     hi = max(1.5, math.ceil((max(vals + [di_max]) + 0.1) * 10) / 10)
     chart = {"type": "dirange", "rows": rows, "band": [di_min, di_max], "lo": lo, "hi": hi,
              "ticks": sorted({lo, di_min, 1, di_max, hi})}
-    body = f'<div class="vc"><div id="dirng" class="chart" style="height:{len(rows) * 80}px"></div></div>'
+    body = f'<div class="vc"><div id="dirng" class="chart" style="height:{len(rows) * 92}px"></div></div>'  # 줄 사이를 넓혀 눈금 숫자와 다음 줄 이름이 붙지 않게
     tip = (f"초록 칸이 기준({_rule(criteria)})이에요. 보정 전 값에서 보정 후 값으로 어떻게 바뀌었는지 보여 주고, "
            "기준 밖 값은 빨강이에요. 1에 가까울수록 두 집단 승인율이 비슷해요.")
     return V.card("DI Ratio 보정 전후" if after is not None else "DI Ratio", "", body,
@@ -209,7 +209,9 @@ def _method(mitigation):
         heads.append({"label": GENDER_LABELS.get(g, g), "n": len(row)})
         groups += [{"name": _group_label(a).replace("세 이상", "+").replace("세", ""), "b": None if thr is None else thr * 100, "a": gt[f"{g}|{a}"] * 100}
                    for a in row]
-    chart = {"type": "colbars", "groups": groups, "attrs": heads, "lo": 0, "hi": 100, "line": None} if groups else None
+    # 막대 위에 값이 적혀 있으므로 세로축 눈금은 0 · 50 · 100% 만 (10% 간격이면 글자끼리 붙음)
+    chart = {"type": "colbars", "groups": groups, "attrs": heads, "lo": 0, "hi": 100, "line": None,
+             "step": 50} if groups else None
 
     # 카드에는 그래프만 둔다. 보정 전 기준은 회색 막대가 이미 보여 주고,
     # 보정 후 승인율 · 한계는 제목 오른쪽 '?' 문장으로 옮긴다 (다른 두 카드와 같은 모양)

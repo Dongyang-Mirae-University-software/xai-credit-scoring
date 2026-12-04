@@ -69,7 +69,8 @@
       // 속성 이름이 없으면(성별 · 나이 카드를 따로 그릴 때) 아래 여백을 줄인다
       const {s, w, h} = svgBox(el), m = {l: 42, r: 8, t: 18, b: o.attrs.some(a => a.label) ? 44 : 26};
       const lo = o.lo, hi = o.hi, base = h - m.b, Y = v => base - (Math.max(v, lo) - lo) / (hi - lo) * (base - m.t);
-      for (let v = lo; v <= hi + 1e-9; v += 10) {
+      // 눈금 간격: o.step (기본 10). 막대 위에 값이 있는 좁은 그래프는 50 으로 넘겨 글자가 붙지 않게 한다
+      for (let v = lo; v <= hi + 1e-9; v += (o.step || 10)) {
         add(s, 'line', {x1: m.l, x2: w - m.r, y1: Y(v), y2: Y(v), stroke: C.grid});
         add(s, 'text', {x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 11, fill: C.ink3}, `${v}%`);
       }
@@ -110,22 +111,31 @@
       const mk = add(defs, 'marker', {id: 'mvArrow', markerWidth: 6, markerHeight: 6, refX: 5, refY: 3, orient: 'auto'});
       add(mk, 'path', {d: 'M0 0L6 3L0 6z', fill: C.accent});
       o.rows.forEach((r, i) => {
-        const y0 = i * rowH, ty = y0 + 50;
+        // 줄 이름 → 축 → 눈금 숫자, 다음 줄 이름과는 눈금 아래로 20px 이상 띄운다
+        const y0 = i * rowH, ty = y0 + 44;
         add(s, 'text', {x: 0, y: y0 + 14, 'font-size': 13, 'font-weight': 500, fill: C.ink3}, r.label);
         add(s, 'line', {x1: L, x2: R, y1: ty, y2: ty, stroke: C.axis, 'stroke-width': 2});
         add(s, 'rect', {x: X(o.band[0]), y: ty - 7, width: X(o.band[1]) - X(o.band[0]), height: 14, rx: 7, fill: C.okBand});
-        o.ticks.forEach(v => add(s, 'text', {x: X(v), y: ty + 25, 'text-anchor': 'middle', 'font-size': 10, fill: C.ink3}, String(v)));
+        o.ticks.forEach(v => add(s, 'text', {x: X(v), y: ty + 22, 'text-anchor': 'middle', 'font-size': 10, fill: C.ink3}, String(v)));
         const close = r.b != null && Math.abs(X(r.b) - X(r.a)) < 64;
+        const bc = r.bfail ? C.red : C.ink3;
         if (r.b != null) {
-          const bc = r.bfail ? C.red : C.ink3;
           if (!close && Math.abs(X(r.b) - X(r.a)) > 22)
             add(s, 'path', {d: `M${X(r.b) + (r.b > r.a ? -10 : 10)} ${ty} L${X(r.a) + (r.b > r.a ? 12 : -12)} ${ty}`, stroke: C.accent, 'stroke-width': 1.5, 'stroke-dasharray': '3 3', 'marker-end': 'url(#mvArrow)'});
           tip(add(s, 'circle', {cx: X(r.b), cy: ty, r: 7, fill: '#fff', stroke: bc, 'stroke-width': 2.5}), `보정 전 ${r.label} ${r.bt}`);
-          add(s, 'text', {x: X(r.b), y: ty - 15, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: bc, ...HALO}, `보정 전 ${r.bt}`);
+          if (!close) add(s, 'text', {x: X(r.b), y: ty - 15, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: bc, ...HALO}, `보정 전 ${r.bt}`);
         }
         tip(add(s, 'circle', {cx: X(r.a), cy: ty, r: 7, fill: C.accent, stroke: '#fff', 'stroke-width': 2}), `${r.b != null ? '보정 후 ' : ''}${r.label} ${r.at}`);
-        add(s, 'text', {x: X(r.a), y: close ? ty + 42 : ty - 15, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: C.accent, ...HALO},
-          `${r.b != null ? '보정 후 ' : ''}${r.at}`);
+        if (close) {
+          // 두 점이 붙어 있으면 라벨을 한 줄로: '보정 후 0.99 · 보정 전 1.00' (두 점 가운데 위)
+          const t = add(s, 'text', {x: (X(r.a) + X(r.b)) / 2, y: ty - 15, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, ...HALO});
+          add(t, 'tspan', {fill: C.accent}, `보정 후 ${r.at}`);
+          add(t, 'tspan', {fill: C.ink3}, ' · ');
+          add(t, 'tspan', {fill: bc}, `보정 전 ${r.bt}`);
+        } else {
+          add(s, 'text', {x: X(r.a), y: ty - 15, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: C.accent, ...HALO},
+            `${r.b != null ? '보정 후 ' : ''}${r.at}`);
+        }
       });
     },
 
