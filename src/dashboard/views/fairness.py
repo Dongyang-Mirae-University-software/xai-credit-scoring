@@ -91,8 +91,9 @@ def _di_card(before, after, criteria):
             pre = f'<span class="pre">보정 전 <b class="{"red" if ok_b is False else ""}">{b_txt}</b></span>'
         state = ("" if ok_a is None else
                  f'<span class="st {"ok" if ok_a else "red"}">{"통과" if ok_a else "미달"}</span>')
-        rows.append(f'<div class="di-row"><div class="di-h"><span>{PLAIN_ATTR.get(attr, _label_of(attr))}</span>{state}</div>'
-                    f'<div class="di-v"><b>{V.esc(fmt_value(di_a, ok_a, criteria))}</b>{pre}</div></div>')
+        # 통과/미달은 이름·값 묶음 오른쪽에 두고 세로 가운데로 맞춘다
+        rows.append(f'<div class="di-row"><div class="di-m"><div class="di-h"><span>{PLAIN_ATTR.get(attr, _label_of(attr))}</span></div>'
+                    f'<div class="di-v"><b>{V.esc(fmt_value(di_a, ok_a, criteria))}</b>{pre}</div></div>{state}</div>')
     right = f'<span class="k">기준 {V.esc(_rule(criteria))}</span>'
     tip = (f"한 집단의 승인율을 나머지 집단 승인율로 나눈 값이에요. 1이면 두 집단 승인율이 같고, "
            f"{_rule(criteria)} 사이면 공평하다고 봐요. 큰 숫자는 보정 후, 옆 숫자는 보정 전 값이에요.")
