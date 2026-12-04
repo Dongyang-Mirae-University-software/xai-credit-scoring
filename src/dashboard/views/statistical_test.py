@@ -123,9 +123,10 @@ def _anova_card(anova):
         eta = t["effect_size_eta_squared"]
         sig = t["is_significant"]
         state = f'<span class="st {"ok" if sig else "g"}">{"차이 있음" if sig else "차이 없음"}</span>'
-        rows.append(f'<div class="di-row"><div class="di-m"><div class="di-h"><span>{short} {TEST_PLAIN[num]}</span></div>'
-                    f'<div class="di-v"><b>{t["f_statistic"]:.1f}</b><span class="pre">F값 · p {V.p_text(t["p_value"])}</span></div>'
-                    f'<div class="pre">η² (차이 크기) <b>{eta:.2f}</b> {V.eta_level_ko(eta)}</div></div>{state}</div>')
+        # 2단 정렬: 윗줄 검증 이름 ↔ 판정, 아랫줄 F값(큰 숫자) ↔ p값 · η² (양 끝 맞춤)
+        rows.append(f'<div class="di-row"><div class="di-h"><span>{short} {TEST_PLAIN[num]}</span>{state}</div>'
+                    f'<div class="di-v"><b>{t["f_statistic"]:.1f}</b><span class="pre">F값 · p {V.p_text(t["p_value"])}'
+                    f'<br>η² <b>{eta:.2f}</b> {V.eta_level_ko(eta)}</span></div></div>')
     tip = (f"세 그룹 이상의 평균 AUC 차이가 우연인지 확인해요(One-way ANOVA). 큰 숫자는 F값으로, 클수록 차이가 뚜렷해요. "
            f"p값이 {alpha:g}보다 작으면 우연이 아니라고 봐요(차이 있음). η²는 차이의 크기로 0.14 이상이면 커요.")
     return V.card("One-way ANOVA", "", "".join(rows), f'<span class="k">α = {alpha:g}</span>', cls="di", help=tip)

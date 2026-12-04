@@ -76,7 +76,7 @@ PLAIN_ATTR = {"age_group": "나이", "gender": "성별"}
 
 
 def _di_card(before, after, criteria):
-    """DI Ratio 수치 (#226): 성별 · 나이 두 줄. 큰 숫자 = 지금(보정 후), 옆에 보정 전 값, 오른쪽 끝에 통과 여부.
+    """DI Ratio 수치 (#226): 성별 | 나이 좌우 2칸. 큰 숫자 = 지금(보정 후), 아래에 통과 여부와 보정 전 값.
     눈금 막대 · 설명 줄은 두지 않는다 (사용자 의견: 한눈에 읽히게)."""
     now = after or before
     rows = []
@@ -91,13 +91,13 @@ def _di_card(before, after, criteria):
             pre = f'<span class="pre">보정 전 <b class="{"red" if ok_b is False else ""}">{b_txt}</b></span>'
         state = ("" if ok_a is None else
                  f'<span class="st {"ok" if ok_a else "red"}">{"통과" if ok_a else "미달"}</span>')
-        # 통과/미달은 이름·값 묶음 오른쪽에 두고 세로 가운데로 맞춘다
-        rows.append(f'<div class="di-row"><div class="di-m"><div class="di-h"><span>{PLAIN_ATTR.get(attr, _label_of(attr))}</span></div>'
-                    f'<div class="di-v"><b>{V.esc(fmt_value(di_a, ok_a, criteria))}</b>{pre}</div></div>{state}</div>')
+        # 좌우 2칸 (D안): 칸마다 가운데 정렬로 이름 → 큰 숫자 → 판정 → 보정 전
+        rows.append(f'<div class="di-col"><span class="nm">{PLAIN_ATTR.get(attr, _label_of(attr))}</span>'
+                    f'<b>{V.esc(fmt_value(di_a, ok_a, criteria))}</b>{state}{pre}</div>')
     right = f'<span class="k">기준 {V.esc(_rule(criteria))}</span>'
     tip = (f"한 집단의 승인율을 나머지 집단 승인율로 나눈 값이에요. 1이면 두 집단 승인율이 같고, "
            f"{_rule(criteria)} 사이면 공평하다고 봐요. 큰 숫자는 보정 후, 옆 숫자는 보정 전 값이에요.")
-    return V.card("DI Ratio", "", "".join(rows), right, cls="di", help=tip)
+    return V.card("DI Ratio", "", f'<div class="di-pair">{"".join(rows)}</div>', right, cls="di", help=tip)
 
 
 # ---------------------------------------------------------------------------
