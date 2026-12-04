@@ -195,7 +195,7 @@ def _eo_compare(before, after, criteria):
 # ---------------------------------------------------------------------------
 def _method(mitigation):
     """보정 방법 (#232): 집단별 승인 기준을 막대로(회색 = 보정 전 모두 같은 기준, 파랑 = 보정 후 집단별 기준),
-    그래프 아래 한 줄에 보정 전 기준 · 보정 후 승인율 · 한계. 읽는 법은 제목 오른쪽 '?'."""
+    보정 후 승인율 · 한계는 제목 오른쪽 '?' 문장에 둔다."""
     method = mitigation.get("method", "")
     title = METHOD_TITLES.get(method, method)
     thr, target = mitigation.get("threshold"), mitigation.get("target_approval_rate")
@@ -211,20 +211,16 @@ def _method(mitigation):
                    for a in row]
     chart = {"type": "colbars", "groups": groups, "attrs": heads, "lo": 0, "hi": 100, "line": None} if groups else None
 
-    # 그래프 아래 한 줄: 보정 전 기준 · 보정 후 승인율 · 한계 2개 (옆에 세로로 쌓으면 카드가 길어져 화면이 넘침)
-    cells = []
-    if thr is not None:
-        cells.append(("보정 전 승인 기준", f"모두 {thr:.0%} 미만", ""))
-    if target is not None:
-        cells.append(("보정 후 승인율", f"{target:.1%}", ""))
-    cells += [(f"한계 · {t}", d, " lim") for t, d in LIMITS.get(method, [])]
-    side = "".join(f'<div class="mi{c}"><span>{V.esc(t)}</span><b>{V.esc(d)}</b></div>' for t, d, c in cells)
-    side = f'<div class="mth-info">{side}</div>' if side else ""
-    body = (f'<div class="vc"><div id="mth" class="chart" style="height:150px"></div></div>{side}'
-            if chart else side)
+    # 카드에는 그래프만 둔다. 보정 전 기준은 회색 막대가 이미 보여 주고,
+    # 보정 후 승인율 · 한계는 제목 오른쪽 '?' 문장으로 옮긴다 (다른 두 카드와 같은 모양)
+    body = f'<div class="vc"><div id="mth" class="chart" style="height:180px"></div></div>' if chart else ""
     tip = ("고객의 연체 확률이 막대 높이(승인 기준)보다 낮으면 승인해요. 막대가 높을수록 그 집단을 더 많이 승인해요. "
            f"보정 전에는 모든 집단이 같은 기준({'-' if thr is None else f'{thr:.0%}'})이었고, "
-           "보정 후에는 집단마다 기준을 달리 정해 승인율을 맞췄어요.")
+           "보정 후에는 집단마다 기준을 달리 정해 승인율을 맞췄어요."
+           + (f" 보정 후 전체 승인율은 {target:.1%}예요." if target is not None else ""))
+    limits = LIMITS.get(method, [])
+    if limits:
+        tip += " 한계: " + ", ".join(f"{t} - {d}" for t, d in limits) + "."
     right = (V.legend([("var(--bar-b)", "보정 전"), ("var(--accent)", "보정 후")]) if chart else "")
     return V.card(f"보정 방법 · {title}", "", body, right, help=tip), chart
 

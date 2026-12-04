@@ -49,7 +49,8 @@ def _final_groups():
 
 def _sig_badge(sig):
     """판정 글자 (A안, #224): '유의함' 대신 쉬운 말."""
-    return V.badge("차이 있음", "ok") if sig else V.badge("차이 없음", "g")
+    # 공정성 테마: 알약 배지 대신 바탕 없는 색 글자
+    return '<span class="st ok">차이 있음</span>' if sig else '<span class="st g">차이 없음</span>'
 
 
 TEST_PLAIN = {1: "데이터 종류별", 2: "알고리즘별"}

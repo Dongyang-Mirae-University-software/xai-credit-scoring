@@ -31,7 +31,7 @@
   const draw = {
     /* ROC · PR 곡선. o: {series:[{x,y,c,wd,name}], xl, yl, xs, ys, ref:[[x,y],..], pt:[x,y]} */
     line(el, o) {
-      const {s, w, h} = svgBox(el), m = {l: 40, r: 10, t: 8, b: 40};
+      const {s, w, h} = svgBox(el), m = {l: 44, r: 10, t: 8, b: 40};
       const X = v => m.l + v * (w - m.l - m.r), Y = v => h - m.b - v * (h - m.t - m.b);
       for (let i = 0; i <= 5; i++) {
         const v = i / 5;
@@ -40,7 +40,8 @@
         add(s, 'text', {x: X(v), y: h - m.b + 15, 'text-anchor': 'middle', 'font-size': 10, fill: C.ink3}, v.toFixed(1));
       }
       add(s, 'text', {x: X(.5), y: h - 4, 'text-anchor': 'middle', 'font-size': 11, fill: C.ink2}, o.xl);
-      add(s, 'text', {x: 11, y: Y(.5), 'text-anchor': 'middle', 'font-size': 11, fill: C.ink2, transform: `rotate(-90 11 ${Y(.5)})`}, o.yl);
+      // 세로축 제목: x 14 (11 이면 글자 윗부분이 그림 왼쪽 밖으로 2px 나가 잘림)
+      add(s, 'text', {x: 14, y: Y(.5), 'text-anchor': 'middle', 'font-size': 11, fill: C.ink2, transform: `rotate(-90 14 ${Y(.5)})`}, o.yl);
       if (o.ref) add(s, 'path', {d: path(o.ref, X, Y), stroke: C.ref, 'stroke-dasharray': '4 4', fill: 'none'});
       (o.series || []).forEach(sr => {
         add(s, 'path', {d: path(sr.x.map((x, i) => [x, sr.y[i]]), X, Y), stroke: sr.c, 'stroke-width': sr.wd || 2, fill: 'none', 'stroke-linejoin': 'round'});
