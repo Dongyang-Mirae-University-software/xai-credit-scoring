@@ -74,6 +74,22 @@
 .mv .di .pre b { color: var(--ink-2); font-weight: 700; }
 .mv .di .pre b.red { color: var(--red); }
 .mv .di .st.g { color: var(--ink-3); }
+.mv .di .st.red { color: var(--red); }
+/* 모델 성능 '분류 지표' 카드: 2 x 2 큰 숫자 칸 */
+.mv .clsm { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+.mv .clsm > div { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 6px 4px; border-top: 1px solid var(--line); }
+.mv .clsm > div:nth-child(-n+2) { border-top: 0; }
+.mv .clsm span { font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.mv .clsm b { font-size: 32px; font-weight: 700; line-height: 1.1; letter-spacing: -0.5px; }
+/* 목표 지표 카드: 값은 한 줄, 목표 글자는 값 아래 */
+.mv .di.kpi .di-row { padding: 2px 0; }
+.mv .di.kpi .di-v { margin-top: 0; }
+.mv .di.kpi .di-v > b { white-space: nowrap; font-size: 34px; }
+.mv .di.kpi .di-m > .pre { display: block; font-size: 13px; }
+.mv .stat-grid > .card { display: flex; flex-direction: column; }
+.mv .stat-grid .cm { flex: 1; grid-template-rows: auto 1fr 1fr; align-items: stretch; gap: 6px; }
+.mv .stat-grid .cm > span { align-self: center; }
+.mv .stat-grid .cm .c { padding: 2px 14px; display: flex; flex-direction: column; justify-content: center; }
 /* 통계 검증: 공정성과 같은 340px 큰 숫자 카드 + 검증 1 / 2 열 (윗줄 CI, 아랫줄 Tukey) */
 .mv .stat-grid { display: grid; grid-template-columns: 340px minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
 .mv .stat-grid.c1 { grid-template-columns: 340px minmax(0, 1fr); }
