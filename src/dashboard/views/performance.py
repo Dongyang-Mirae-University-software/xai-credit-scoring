@@ -144,9 +144,9 @@ def _tiles(m, t, ok):
     ]
     # 공정성 DI Ratio 카드와 같은 모양: 목표 지표 4개는 큰 숫자 카드, 나머지 4개는 '분류 지표' 카드
     rows = "".join(
-        f'<div class="di-row"><div class="di-m"><div class="di-h"><span>{V.esc(k)} {V.help_icon(tip)}</span></div>'
-        f'<div class="di-v"><b>{V.esc(v)}</b></div><span class="pre">{V.esc(sub)}</span></div>'
+        f'<div class="di-row"><div class="di-h"><span>{V.esc(k)} {V.help_icon(tip)}</span>'
         f'<span class="st {"ok" if o else "red"}">{"달성" if o else "미달"}</span></div>'
+        f'<div class="di-v"><b>{V.esc(v)}</b><span class="pre">{V.esc(sub)}</span></div></div>'
         for k, v, sub, o, tip in items[:4])
     kpi = V.card("목표 지표", "", rows, "", cls="di kpi",
                  help="과제에서 정한 목표 4개예요. 큰 숫자는 Test 데이터 결과, 옆 글자는 목표예요.")
@@ -161,30 +161,32 @@ def _tiles(m, t, ok):
 # ---------------------------------------------------------------------------
 # 혼동행렬 + 한눈에
 # ---------------------------------------------------------------------------
-def _cell(value, rate, label, correct):
-    """맞힌 칸 파랑 · 틀린 칸 빨강, 진하기 = 그 줄에서의 비율. 진하면 흰 글씨."""
-    bg = f"rgba(49,130,246,{0.12 + rate * 0.75:.2f})" if correct else f"rgba(240,68,82,{0.10 + rate * 0.6:.2f})"
-    fg = "#FFF" if rate > 0.5 else "#191F28"
-    return f'<div class="c" style="background:{bg};color:{fg}"><b>{value:,}</b><span>{label} {rate * 100:.1f}%</span></div>'
+def _cell(value, rate, code, label, correct):
+    """칸 바탕은 모두 같은 회색. 틀린 판단만 숫자를 빨강으로, 아래 막대 길이 = 그 줄(실제 고객)에서의 비율."""
+    cls = "ok" if correct else "no"
+    return (f'<div class="c {cls}"><div class="ct"><b>{value:,}</b><em>{rate * 100:.1f}%</em></div>'
+            f'<span>{code} · {label}</span><i><s style="width:{rate * 100:.1f}%"></s></i></div>')
 
 
 def _confusion(m):
     """혼동행렬 히트맵 카드 (A안, #224): 칸 이름은 쉬운 말 + 사람 수, '혼동행렬' 용어는 아래 작은 줄."""
     cm = m.get("confusion_matrix") or {}
     tn, fp, fn, tp = (cm.get(k) for k in ("tn", "fp", "fn", "tp"))
-    tag = '<span class="k">혼동행렬</span>'
     if None in (tn, fp, fn, tp):
-        return V.card("혼동행렬 (Confusion Matrix)", "", V.empty("혼동행렬 정보가 없어요."), tag)
+        return V.card("혼동행렬 (Confusion Matrix)", "", V.empty("혼동행렬 정보가 없어요."))
     normal, default = tn + fp, fn + tp
     total = normal + default
+    tag = f'<span class="k">Test {total:,}명</span>'
     r = lambda a, b: a / b if b else 0  # noqa: E731
-    matrix = (f'<div class="cm"><span></span><span>승인</span><span>거절</span>'
-              f'<span>잘 갚은 고객<br><b class="h">{normal:,}명</b></span>'
-              f'{_cell(tn, r(tn, normal), "맞게 승인", True)}{_cell(fp, r(fp, normal), "괜히 거절", False)}'
-              f'<span>연체한 고객<br><b class="h">{default:,}명</b></span>'
-              f'{_cell(fn, r(fn, default), "놓친 연체", False)}{_cell(tp, r(tp, default), "막은 연체", True)}</div>')
-    tip = (f"Test 고객 {total:,}명을 실제 결과(잘 갚음 / 연체)와 모델 판단(승인 / 거절)으로 나눈 표예요. "
-           "파랑은 맞게, 빨강은 틀리게 판단한 고객이고, 진할수록 그 줄에서 비율이 커요.")
+    # 가로 = 모델 판단(예측), 세로 = 실제 결과. 칸 비율은 그 줄(실제 고객) 안에서의 비율
+    matrix = (f'<div class="cm cm2"><span></span><span class="ch2">승인 <small>정상 예측</small></span>'
+              f'<span class="ch2">거절 <small>연체 예측</small></span>'
+              f'<span class="rh">실제 정상<b>{normal:,}명</b></span>'
+              f'{_cell(tn, r(tn, normal), "TN", "맞게 승인", True)}{_cell(fp, r(fp, normal), "FP", "괜히 거절", False)}'
+              f'<span class="rh">실제 연체<b>{default:,}명</b></span>'
+              f'{_cell(fn, r(fn, default), "FN", "놓친 연체", False)}{_cell(tp, r(tp, default), "TP", "막은 연체", True)}</div>')
+    tip = (f"Test 고객 {total:,}명을 실제 결과(세로: 정상 / 연체)와 모델 판단(가로: 승인 / 거절)으로 나눈 표예요. "
+           "검은 숫자는 맞게, 빨간 숫자는 틀리게 판단한 고객이에요. 퍼센트와 막대는 그 줄(실제 고객) 안에서의 비율이에요.")
     return V.card("혼동행렬 (Confusion Matrix)", "", matrix, tag, help=tip)
 
 
