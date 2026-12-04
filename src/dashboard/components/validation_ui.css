@@ -73,6 +73,13 @@
 .mv .di .pre { font-size: 15px; color: var(--ink-3); }
 .mv .di .pre b { color: var(--ink-2); font-weight: 700; }
 .mv .di .pre b.red { color: var(--red); }
+.mv .di .st.g { color: var(--ink-3); }
+/* 통계 검증: 공정성과 같은 340px 큰 숫자 카드 + 검증 1 / 2 열 (윗줄 CI, 아랫줄 Tukey) */
+.mv .stat-grid { display: grid; grid-template-columns: 340px minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.mv .stat-grid.c1 { grid-template-columns: 340px minmax(0, 1fr); }
+.mv .stat-grid > .di { grid-row: span 2; }
+.mv .stat-grid .di .di-m > .pre { display: block; margin-top: 2px; }
+@media (max-width: 1100px) { .mv .stat-grid, .mv .stat-grid.c1 { grid-template-columns: 1fr; } .mv .stat-grid > .di { grid-row: auto; } }
 
 /* 대표 숫자 칸 + 주요 차트 한 줄 */
 .mv .hero { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 16px; }

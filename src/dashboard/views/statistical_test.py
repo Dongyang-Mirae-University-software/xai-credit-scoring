@@ -1,7 +1,7 @@
 """통계 검증 페이지 (#182 모델 검증 2안, 시안 mock/val2.html)
 
-대표 숫자 칸(검증 1 · 최종 피처 구성 AUC − 전통 모델 AUC) + 그룹별 평균 AUC · 95% 신뢰구간과 Tukey HSD 표(검증 1 / 2 토글)
-→ ANOVA 결과표 → 보너스 과제(고객 유형 × 모델 구성, Two-way ANOVA).
+공정성 화면과 같은 틀: 왼쪽 One-way ANOVA 큰 숫자 카드, 오른쪽 검증 1 / 검증 2 열(윗줄 95% 신뢰구간, 아랫줄 Tukey HSD)
+→ 보너스 과제(고객 유형 × 모델 구성, Two-way ANOVA).
 데이터: GET /anova, 최종 모델 강조는 GET /health 의 model_version. 보너스 과제는 GET /anova/two-way.
 """
 import math
@@ -55,22 +55,15 @@ def _sig_badge(sig):
 TEST_PLAIN = {1: "데이터 종류별", 2: "알고리즘별"}
 
 
-def _tukey_card(anova):
-    """Tukey HSD 결과 (필수): 검증 1 / 2 토글, 두 모델씩 짝지어 비교."""
-    items, panels, first = [], [], None
-    for num, key, _, short, what, _ in TESTS:
-        t = anova.get(key)
-        if not t:
-            continue
-        tid = f"k{num}"
-        first = first or tid
-        items.append((tid, f"{short} {what}"))
-        panels.append(V.panel("tk", tid, first, _tukey_table(t)))
-    tabs = V.tabs("tk", items, first) if len(items) > 1 else ""
-    right = f'<div style="display:flex;align-items:center;gap:14px">{tabs}</div>'
-    return V.card("Tukey HSD 사후검정", "", "".join(panels), right,
-                  help="ANOVA에서 차이가 있다고 나오면, 어느 두 모델이 다른지 짝을 지어 하나씩 비교해요(Tukey HSD). "
-                       "여러 번 비교한 만큼 p값을 조정하고, 조정 p값이 0.05보다 작으면 차이 있음이에요.")
+TUKEY_TIP = ("ANOVA에서 차이가 있다고 나오면, 어느 두 모델이 다른지 짝을 지어 하나씩 비교해요(Tukey HSD). "
+             "여러 번 비교한 만큼 p값을 조정하고, 조정 p값이 0.05보다 작으면 차이 있음이에요.")
+CI_TIP = ("점은 교차검증 폴드별 AUC의 평균, 선은 95% 신뢰구간이에요. "
+          "두 그룹의 선이 겹치지 않을수록 성능 차이가 확실해요. 파랑은 최종 모델이 속한 그룹이에요.")
+
+
+def _tukey_card(t, short, what):
+    """Tukey HSD 결과 (필수): 검증마다 한 장, 두 모델씩 짝지어 비교."""
+    return V.card("Tukey HSD 사후검정", "", _tukey_table(t), f'<span class="k">{short} {what}</span>', help=TUKEY_TIP)
 
 
 # ---------------------------------------------------------------------------
@@ -105,48 +98,37 @@ def _tukey_table(t):
             f'<th class="n">조정 p값</th><th class="n">결과</th></tr>{body}</table>')
 
 
-def _ci_card(anova, final_data, final_algo):
-    items, panels, charts = [], [], {}
-    first = None
-    for num, key, tid, short, what, _ in TESTS:
-        t = anova.get(key)
-        if not t:
-            continue
-        first = first or tid
-        final = final_data if num == 1 else final_algo
-        best = final if final in t["group_means"] else max(t["group_means"], key=t["group_means"].get)
-        chart_id = f"ci{num}"
-        charts[chart_id] = _ci_chart(t, best)
-        n_rows = len([g for g in t["groups"] if g in t["group_means"]])
-        items.append((tid, f"{short} {what}"))
-        panels.append(V.panel("st", tid, first,
-                              f'<div id="{chart_id}" class="chart" style="height:{n_rows * 36 + 26}px"></div>'))
-    right = V.tabs("st", items, first) if len(items) > 1 else ""
-    return V.card("95% 신뢰구간 (CI)", "", "".join(panels), right,
-                  help="점은 교차검증 폴드별 AUC의 평균, 선은 95% 신뢰구간이에요. "
-                       "두 그룹의 선이 겹치지 않을수록 성능 차이가 확실해요. 파랑은 최종 모델이 속한 그룹이에요."), charts
+def _ci_card(t, num, short, what, final):
+    """95% 신뢰구간 (필수): 검증마다 한 장. 반환: (카드 HTML, 차트 id, 차트 데이터)"""
+    best = final if final in t["group_means"] else max(t["group_means"], key=t["group_means"].get)
+    chart_id = f"ci{num}"
+    n_rows = len([g for g in t["groups"] if g in t["group_means"]])
+    card = V.card("95% 신뢰구간 (CI)", "",
+                  f'<div id="{chart_id}" class="chart" style="height:{n_rows * 36 + 26}px"></div>',
+                  f'<span class="k">{short} {what}</span>', help=CI_TIP)
+    return card, chart_id, _ci_chart(t, best)
 
 
 # ---------------------------------------------------------------------------
 # ANOVA 결과표
 # ---------------------------------------------------------------------------
-def _anova_table(anova):
+def _anova_card(anova):
+    """One-way ANOVA (필수): 공정성 DI Ratio 카드와 같은 모양. 검증마다 F값을 크게, 판정은 오른쪽 세로 가운데."""
     alpha = (anova.get("test_1") or anova.get("test_2") or {}).get("alpha", 0.05)
     rows = []
-    for _, key, _, short, _, name in TESTS:
+    for num, key, _, short, _, _ in TESTS:
         t = anova.get(key)
         if not t:
             continue
         eta = t["effect_size_eta_squared"]
-        num = 1 if key == "test_1" else 2
-        rows.append(f'<tr><td><b>{short}</b> {TEST_PLAIN[num]}</td>'
-                    f'<td class="n">{t["f_statistic"]:.1f}</td><td class="n">{V.p_text(t["p_value"])}</td>'
-                    f'<td class="n">{eta:.2f} {V.eta_level_ko(eta)}</td><td class="n">{_sig_badge(t["is_significant"])}</td></tr>')
-    table = (f'<table class="tbl"><tr><th>검증</th><th class="n">F값</th><th class="n">p값</th>'
-             f'<th class="n">η² (차이 크기)</th><th class="n">결과</th></tr>{"".join(rows)}</table>')
-    tip = (f"세 그룹 이상의 평균 AUC 차이가 우연인지 확인해요(One-way ANOVA). F값이 클수록 차이가 뚜렷하고, "
+        sig = t["is_significant"]
+        state = f'<span class="st {"ok" if sig else "g"}">{"차이 있음" if sig else "차이 없음"}</span>'
+        rows.append(f'<div class="di-row"><div class="di-m"><div class="di-h"><span>{short} {TEST_PLAIN[num]}</span></div>'
+                    f'<div class="di-v"><b>{t["f_statistic"]:.1f}</b><span class="pre">F값 · p {V.p_text(t["p_value"])}</span></div>'
+                    f'<div class="pre">η² (차이 크기) <b>{eta:.2f}</b> {V.eta_level_ko(eta)}</div></div>{state}</div>')
+    tip = (f"세 그룹 이상의 평균 AUC 차이가 우연인지 확인해요(One-way ANOVA). 큰 숫자는 F값으로, 클수록 차이가 뚜렷해요. "
            f"p값이 {alpha:g}보다 작으면 우연이 아니라고 봐요(차이 있음). η²는 차이의 크기로 0.14 이상이면 커요.")
-    return V.card("One-way ANOVA", "", table, f'<span class="k">α = {alpha:g}</span>', help=tip)
+    return V.card("One-way ANOVA", "", "".join(rows), f'<span class="k">α = {alpha:g}</span>', cls="di", help=tip)
 
 
 # ---------------------------------------------------------------------------
@@ -261,14 +243,21 @@ def _main():
     alpha = (anova.get("test_1") or anova.get("test_2") or {}).get("alpha", 0.05)
 
     final_data, final_algo = _final_groups()
-    ci_card, charts = _ci_card(anova, final_data, final_algo)
+    charts, ci_cards, tk_cards = {}, [], []
+    for num, key, _, short, what, _ in TESTS:
+        t = anova.get(key)
+        if not t:
+            continue
+        card, cid, chart = _ci_card(t, num, short, what, final_data if num == 1 else final_algo)
+        charts[cid] = chart
+        ci_cards.append(card)
+        tk_cards.append(_tukey_card(t, short, what))
     two_body, ch = _two_way_panel(_load_two_way())
     charts.update(ch)
-    # #226: 필수(ANOVA 결과표 · Tukey HSD) 첫 줄, 그룹별 평균 AUC 신뢰구간 둘째 줄. 결론 띠 · 설명 줄은 두지 않는다
+    # 공정성 화면과 같은 틀: 왼쪽 340px 큰 숫자 카드(One-way ANOVA, 두 줄 높이),
+    # 오른쪽은 검증 1 / 검증 2 를 열로 나란히 - 윗줄 95% CI, 아랫줄 Tukey HSD
     body = (V.head(TITLE, f"{cv_text} · α = {alpha:g}")
-            + f'<div class="row2" style="grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)">'
-              f'{_anova_table(anova)}{_tukey_card(anova)}</div>'
-            + ci_card
+            + f'<div class="stat-grid c{len(ci_cards)}">{_anova_card(anova)}{"".join(ci_cards)}{"".join(tk_cards)}</div>'
             + V.bonus("고객 유형 × 모델 구성 (Two-way ANOVA)",
                       f'<div class="row2" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">{two_body}</div>'))
     V.render("mv-stat", body, {"charts": charts})
