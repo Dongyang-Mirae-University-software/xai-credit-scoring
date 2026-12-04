@@ -180,8 +180,7 @@ def _confusion(m):
     tag = f'<span class="k">Test {total:,}명</span>'
     r = lambda a, b: a / b if b else 0  # noqa: E731
     # 가로 = 모델 판단(예측), 세로 = 실제 결과. 칸 비율은 그 줄(실제 고객) 안에서의 비율
-    matrix = (f'<div class="cm cm2"><span></span><span class="ch2">승인 <small>정상 예측</small></span>'
-              f'<span class="ch2">거절 <small>연체 예측</small></span>'
+    matrix = (f'<div class="cm cm2"><span></span><span class="ch2">승인</span><span class="ch2">거절</span>'
               f'<span class="rh">실제 정상<b>{normal:,}명</b></span>'
               f'{_cell(tn, r(tn, normal), "TN", "True Negative", True)}{_cell(fp, r(fp, normal), "FP", "False Positive", False)}'
               f'<span class="rh">실제 연체<b>{default:,}명</b></span>'
