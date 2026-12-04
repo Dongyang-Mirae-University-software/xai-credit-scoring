@@ -162,11 +162,11 @@ def _tiles(m, t, ok):
 # ---------------------------------------------------------------------------
 # 혼동행렬 + 한눈에
 # ---------------------------------------------------------------------------
-def _cell(value, rate, code, label, correct):
+def _cell(value, rate, code, correct):
     """칸 바탕은 모두 같은 회색. 틀린 판단만 숫자를 빨강으로, 아래 막대 길이 = 그 줄(실제 고객)에서의 비율."""
     cls = "ok" if correct else "no"
     return (f'<div class="c {cls}"><div class="ct"><b>{value:,}</b><em>{rate * 100:.1f}%</em></div>'
-            f'<span>{code} · {label}</span><i><s style="width:{rate * 100:.1f}%"></s></i></div>')
+            f'<span>{code}</span><i><s style="width:{rate * 100:.1f}%"></s></i></div>')
 
 
 def _confusion(m):
@@ -182,11 +182,11 @@ def _confusion(m):
     # 가로 = 모델 판단(예측), 세로 = 실제 결과. 칸 비율은 그 줄(실제 고객) 안에서의 비율
     matrix = (f'<div class="cm cm2"><span></span><span class="ch2">승인</span><span class="ch2">거절</span>'
               f'<span class="rh">실제 정상<b>{normal:,}명</b></span>'
-              f'{_cell(tn, r(tn, normal), "TN", "True Negative", True)}{_cell(fp, r(fp, normal), "FP", "False Positive", False)}'
+              f'{_cell(tn, r(tn, normal), "TN", True)}{_cell(fp, r(fp, normal), "FP", False)}'
               f'<span class="rh">실제 연체<b>{default:,}명</b></span>'
-              f'{_cell(fn, r(fn, default), "FN", "False Negative", False)}{_cell(tp, r(tp, default), "TP", "True Positive", True)}</div>')
+              f'{_cell(fn, r(fn, default), "FN", False)}{_cell(tp, r(tp, default), "TP", True)}</div>')
     tip = (f"Test 고객 {total:,}명을 실제 결과(세로: 정상 / 연체)와 모델 판단(가로: 승인 / 거절)으로 나눈 표예요. "
-           "Positive = 연체(거절), Negative = 정상(승인)이에요. "
+           "Positive = 연체(거절), Negative = 정상(승인)이에요. TN·FP·FN·TP는 True/False Negative/Positive의 줄임말이에요. "
            "검은 숫자는 맞게, 빨간 숫자는 틀리게 판단한 고객이에요. 퍼센트와 막대는 그 줄(실제 고객) 안에서의 비율이에요.")
     return V.card("혼동행렬 (Confusion Matrix)", "", matrix, tag, help=tip)
 
