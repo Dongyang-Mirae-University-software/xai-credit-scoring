@@ -20,7 +20,7 @@ DEFAULT_TARGETS = {"auc": 0.78, "ks": 0.28, "thin_filer_uplift": 0.03, "psi": 0.
 ALGORITHM_LABELS = {"lightgbm": "LightGBM", "xgboost": "XGBoost", "logistic": "Logistic Regression"}
 BASE_LABELS = {"LogisticRegression": ("Logistic Regression", "LR")}
 ACCENT, BASELINE = "#3182F6", "#B0B8C1"
-GRADE_KIND = {"안정": "ok", "주의": "mid", "경고": "fail"}
+GRADE_ST = {"안정": "ok", "주의": "mid", "경고": "red"}
 CIRCLED = "①②③④⑤⑥⑦⑧⑨"
 # 시나리오 키 → 짧은 설명 (없으면 API 의 이름에서 만든다)
 SCENARIO_DESC = {"baseline": "Test 데이터 그대로", "recession": "한도 소진·연체가 늘어난 상황",
@@ -235,7 +235,7 @@ def _policy(key, a, row, thr, is_key):
         cap = f"승인율 · 연체 확률 {thr:.0%} 미만 승인 · Test 고객 {a['n']:,}명"
         other = (f'<div class="r"><span>대손율</span><span>{V.pct(a["bad_rate"], 2)} → {V.pct(b["bad_rate"], 2)}'
                  f'{_chg(d_bad, True, 2)}</span></div>')
-    return (f'<div class="p{" key" if is_key else ""}"><div class="q">{q}</div><div class="t">{t}</div>'
+    return (f'<div class="p"><div class="q">{q}</div><div class="t">{t}</div>'
             f'<div class="big">{big}</div>{other}{thin_row}</div>')  # #228: 숫자 아래 작은 설명(cap)은 두지 않는다
 
 
@@ -246,15 +246,17 @@ def _experiment(data):
         return ""
     # 짧은 이름표 + 숫자 (#182 공통 원칙): 고객을 무작위로 반씩 나눠 실제로 실험했다면
     sig = test["p_value"] < 0.05
-    items = [("한 번 실험 · 대손율 차이",
-              f'{test["diff"] * 100:+.2f}%p (p = {test["p_value"]:.2f}, {"유의함" if sig else "차이 없음"})')]
+    # 공정성 테마: 이름 → 큰 숫자 → 작은 설명 3칸, 판정은 색 글자
+    items = [("한 번 실험 · 대손율 차이", f'{test["diff"] * 100:+.2f}%p',
+              f'p = {test["p_value"]:.2f} · <span class="st {"ok" if sig else "g"}">{"차이 있음" if sig else "차이 없음"}</span>')]
     if rep.get("n_rep"):
-        items.append((f'{rep["n_rep"]:,}번 반복 · 유의한 비율', f'{rep["share_significant_bad_rate"] * 100:.0f}%'))
+        items.append((f'{rep["n_rep"]:,}번 반복 · 유의한 비율', f'{rep["share_significant_bad_rate"] * 100:.0f}%',
+                      "p &lt; 0.05 가 나온 비율"))
     if size.get("applicants_total"):
-        items.append((f'필요 고객 수 · 검정력 {size["power"] * 100:.0f}%',
-                      f'{size["applicants_total"]:,}명 (한쪽 {size["applicants_per_arm"]:,}명)'))
-    rows = "".join(f'<div class="kv"><span>{V.esc(k)}</span><b>{V.esc(v)}</b></div>' for k, v in items)
-    return V.card("A/B 테스트", "", rows,
+        items.append(("필요 고객 수", f'{size["applicants_total"]:,}명',
+                      f'한쪽 {size["applicants_per_arm"]:,}명 · 검정력 {size["power"] * 100:.0f}%'))
+    rows = "".join(f'<div class="c"><span>{V.esc(k)}</span><b>{V.esc(v)}</b><small>{s}</small></div>' for k, v, s in items)
+    return V.card("A/B 테스트", "", f'<div class="abx">{rows}</div>',
                   help="고객을 무작위로 반씩 나눠 두 모델로 심사했다고 가정하고, 대손율 차이가 우연이 아닌지 검정한 결과예요. "
                        "필요 고객 수는 그 차이를 잡아내려면 몇 명이 필요한지예요.")
 
@@ -321,8 +323,9 @@ def _drift_cards(data):
         is_base = s is base
         kv = []
         psi, grade = s.get("score_psi"), s.get("score_grade")
-        kv.append(f'<div class="kv"><span>점수 변화(PSI)</span><b>{"-" if psi is None else f"{psi:.3f}"} '
-                  f'{V.pill(grade or "-", GRADE_KIND.get(grade, "gray"))}</b></div>')
+        # 공정성 테마: 등급은 알약 배지 대신 색 글자
+        kv.append(f'<div class="kv"><span>점수 변화(PSI)</span><b>{"-" if psi is None else f"{psi:.3f}"}'
+                  f'<span class="st {GRADE_ST.get(grade, "g")}">{V.esc(grade or "-")}</span></b></div>')
         if s.get("auc") is not None:
             d = s["auc"] - base.get("auc", s["auc"])
             ch = "" if is_base or abs(d) < 0.0005 else f' <span class="chg {"b" if d <= -0.005 else "n"}">{d:+.3f}</span>'
@@ -355,7 +358,7 @@ def _drift_cards(data):
             missed.append(title.split(" ")[0])
             flag = '<div class="flag r"><b>PSI·CSI 모두 놓침</b> · 고객 유형 비율 확인 필요</div>'
         # #228: 시나리오 설명 줄은 두지 않고, 마우스를 올리면 보이게 한다
-        cards.append(f'<div class="s{"" if is_base else " alert"}" title="{V.esc(_scenario_desc(key, s, base))}">'
+        cards.append(f'<div class="s" title="{V.esc(_scenario_desc(key, s, base))}">'
                      f'<h4>{V.esc(title)}</h4>{"".join(kv)}{flag}</div>')
     return "".join(cards), missed
 

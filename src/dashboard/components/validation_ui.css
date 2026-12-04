@@ -56,9 +56,15 @@
 .mv .fair-bot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
 /* 윗줄(.fair-top)과 같은 열 너비라 카드 좌우 끝이 위아래로 맞는다 */
 .mv .fair-bot.m { grid-template-columns: 340px minmax(0, 2fr) minmax(0, 3fr); }
-.mv .fair-bot .mth { gap: 20px; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
-.mv .fair-bot .mth .kv { flex-direction: column; gap: 2px; padding: 6px 0; }
-.mv .fair-bot .mth .kv:first-child { border-top: 0; }
+/* 그래프를 카드 남은 높이의 가운데에 둔다 (아래 빈 공간 없앰) */
+.mv .fair-bot .vc { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+/* 보정 방법: 그래프 아래 한 줄 정보 (보정 전 기준 · 보정 후 승인율 · 한계 2개) */
+.mv .mth-info { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.mv .mth-info .mi { display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.4; }
+.mv .mth-info .mi span { color: var(--ink-3); }
+.mv .mth-info .mi b { color: var(--ink); font-weight: 700; }
+.mv .mth-info .mi.lim b { font-weight: 500; color: var(--ink-2); }
+@media (max-width: 700px) { .mv .mth-info { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 1400px) { .mv .fair-bot.m { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .mv .fair-bot.m > :last-child { grid-column: 1 / -1; } }
 @media (max-width: 1100px) { .mv .fair-bot, .mv .fair-bot.m { grid-template-columns: 1fr; } }
 .mv .card.di { display: flex; flex-direction: column; }
@@ -242,25 +248,44 @@
 .mv .chg.g { color: var(--ok); }
 .mv .chg.b { color: var(--red); }
 .mv .chg.n { color: var(--ink-3); }
-.mv .pol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
-.mv .pol .p { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
-.mv .pol .p.key { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
-.mv .pol .q { font-size: 12px; color: var(--ink-3); }
-.mv .pol .t { font-size: 15px; font-weight: 700; margin: 3px 0 12px; }
-.mv .pol .big { display: flex; align-items: baseline; gap: 8px; }
-.mv .pol .big del { color: var(--baseline); font-size: 14px; }
-.mv .pol .big b { font-size: 24px; }
+/* 보너스 과제도 공정성 테마: 테두리 상자·바탕색 없이 세로선으로 칸을 나누고, 상태는 색 글자로만 */
+.mv .pol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 16px; }
+.mv .pol .p { padding: 4px 24px; }
+.mv .pol .p:first-child { padding-left: 0; }
+.mv .pol .p:last-child { padding-right: 0; }
+.mv .pol .p + .p { border-left: 1px solid var(--line); }
+.mv .pol .q { font-size: 13px; color: var(--ink-3); }
+.mv .pol .t { font-size: 15px; font-weight: 600; color: var(--ink-2); margin: 2px 0 6px; }
+.mv .pol .big { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.mv .pol .big del { color: var(--ink-3); font-size: 15px; }
+.mv .pol .big b { font-size: 34px; font-weight: 700; letter-spacing: -1px; line-height: 1.1; }
 .mv .pol .cap { font-size: 12px; color: var(--ink-3); margin: 2px 0 8px; }
-.mv .pol .r { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-2); padding: 6px 0; border-top: 1px solid var(--divider); }
-.mv .scn { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 12px; }
-.mv .scn .s { border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
-.mv .scn .s.alert { border-color: #F7C1C6; background: #FFFBFB; }
-.mv .scn .s h4 { font-size: 14px; font-weight: 700; }
+.mv .pol .r { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-2); padding: 7px 0; border-top: 1px solid var(--line); }
+/* A/B 테스트: 큰 숫자 3칸 */
+.mv .abx { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; }
+.mv .abx .c { display: flex; flex-direction: column; gap: 4px; padding: 4px 24px; }
+.mv .abx .c:first-child { padding-left: 0; }
+.mv .abx .c + .c { border-left: 1px solid var(--line); }
+.mv .abx .c > span { font-size: 13px; color: var(--ink-3); }
+.mv .abx .c > b { font-size: 34px; font-weight: 700; letter-spacing: -1px; line-height: 1.1; }
+.mv .abx .c > small { font-size: 13px; color: var(--ink-3); }
+.mv .abx .c > small .st { font-weight: 700; }
+.mv .st.ok { color: var(--ok); }
+.mv .st.mid { color: var(--mid-text); }
+.mv .st.red { color: var(--red); }
+.mv .st.g { color: var(--ink-3); }
+.mv .scn { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 16px; }
+.mv .scn .s { padding: 2px 20px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.mv .scn .s:first-child { padding-left: 0; }
+.mv .scn .s:last-child { padding-right: 0; }
+.mv .scn .s + .s { border-left: 1px solid var(--line); }
+.mv .scn .s h4 { font-size: 15px; font-weight: 600; color: var(--ink-2); }
 .mv .scn .s p { font-size: 12px; color: var(--ink-3); line-height: 1.5; }
-.mv .scn .kv { font-size: 12.5px; color: var(--ink-2); padding: 0; border: 0; }
+.mv .scn .kv { font-size: 13px; color: var(--ink-2); padding: 0; border: 0; }
 .mv .scn .kv b { color: var(--ink); }
-.mv .scn .flag { font-size: 12px; line-height: 1.5; border-radius: 8px; padding: 8px 10px; background: var(--fill); color: var(--ink-2); margin-top: auto; min-height: 54px; }
-.mv .scn .flag.r { background: var(--red-bg); color: var(--red); }
+.mv .scn .kv b .st { margin-left: 4px; }
+.mv .scn .flag { font-size: 12.5px; line-height: 1.5; padding-top: 8px; border-top: 1px solid var(--line); color: var(--ink-3); margin-top: auto; min-height: 50px; }
+.mv .scn .flag.r { color: var(--red); }
 .mv .nw { white-space: nowrap; }
 .mv .atab { width: 100%; border-collapse: collapse; font-size: 13px; }
 .mv .atab th { font-size: 12px; color: var(--ink-3); font-weight: 500; padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; }
@@ -288,9 +313,9 @@
 .mv .dtab td { padding: 7px 10px; border-bottom: 1px solid var(--divider); text-align: right; color: var(--ink); }
 .mv .dtab tr.sum td { background: var(--fill); font-weight: 700; }
 .mv .dtab tr.grp td { font-size: 12px; color: var(--ink-3); padding-top: 12px; }
-.mv .dtab .w { background: var(--red-bg); color: var(--red); font-weight: 700; border-radius: 6px; padding: 2px 6px; }
-.mv .dtab .c { background: var(--mid-bg); color: var(--mid-text); font-weight: 700; border-radius: 6px; padding: 2px 6px; }
-.mv .dtab .alt { font-size: 10.5px; color: var(--accent); background: var(--accent-bg); border-radius: 4px; padding: 1px 5px; margin-left: 5px; }
+.mv .dtab .w { color: var(--red); font-weight: 700; }
+.mv .dtab .c { color: var(--mid-text); font-weight: 700; }
+.mv .dtab .alt { font-size: 11px; color: var(--accent); font-weight: 600; margin-left: 6px; }
 .mv .bins .box { width: min(780px, 94vw); }
 .mv .bins .dtab th { white-space: nowrap; padding: 8px 12px; }
 .mv .bins .dtab td { white-space: nowrap; padding: 11px 12px; vertical-align: middle; }
