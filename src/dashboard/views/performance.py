@@ -71,7 +71,7 @@ def _curves(m, t, ok):
     auc = m.get("auc")
     # #226: 설명 줄 없이, 과제 노션 이름(ROC Curve 등)은 제목 옆 작은 글자로만 둔다
     roc_tag = f'<span class="k">AUC {"-" if auc is None else f"{auc:.3f}"}</span>'
-    chart = '<div id="{}" class="chart" style="height:250px"></div>'
+    chart = '<div id="{}" class="chart" style="height:150px"></div>'
     # #232: 뜻은 제목 오른쪽 '?' 에 마우스를 올리면 보인다
     thr_txt = f"연체 확률 {thr:.0%} 미만 승인" if thr is not None else "지금 승인 기준"
     roc_tip = ("승인 기준을 바꿔 가며, 걸러낸 연체 고객 비율(세로)과 잘못 거절한 정상 고객 비율(가로)을 이은 곡선이에요. "
@@ -142,10 +142,20 @@ def _tiles(m, t, ok):
         (f"기준 모델 AUC ({base_name})", f3(base_auc), "", None,
          f"금융 정보만 쓴 기존 방식({base_name})의 AUC예요. 우리 모델과 비교하는 기준이에요."),
     ]
-    state = lambda o: "" if o is None else f'<i class="{"" if o else "no"}">{"달성" if o else "미달"}</i>'  # noqa: E731
-    return '<div class="tiles t8">' + "".join(
-        f'<div class="tile"><span>{V.esc(k)} {V.help_icon(tip)}</span><b>{V.esc(v)}</b><small>{V.esc(sub)}{state(o)}</small></div>'
-        for k, v, sub, o, tip in items) + "</div>"
+    # 공정성 DI Ratio 카드와 같은 모양: 목표 지표 4개는 큰 숫자 카드, 나머지 4개는 '분류 지표' 카드
+    rows = "".join(
+        f'<div class="di-row"><div class="di-m"><div class="di-h"><span>{V.esc(k)} {V.help_icon(tip)}</span></div>'
+        f'<div class="di-v"><b>{V.esc(v)}</b></div><span class="pre">{V.esc(sub)}</span></div>'
+        f'<span class="st {"ok" if o else "red"}">{"달성" if o else "미달"}</span></div>'
+        for k, v, sub, o, tip in items[:4])
+    kpi = V.card("목표 지표", "", rows, "", cls="di kpi",
+                 help="과제에서 정한 목표 4개예요. 큰 숫자는 Test 데이터 결과, 옆 글자는 목표예요.")
+    cells = "".join(
+        f'<div><span>{V.esc(k)} {V.help_icon(tip)}</span><b>{V.esc(v)}</b></div>' for k, v, _, _, tip in items[4:])
+    cls_card = V.card("분류 지표", "", f'<div class="clsm">{cells}</div>',
+                      '<span class="k">지금 승인 기준</span>',
+                      help="지금 승인 기준으로 Test 고객을 승인 / 거절했을 때의 지표예요. 기준 모델 AUC는 비교용이에요.")
+    return kpi, cls_card
 
 
 # ---------------------------------------------------------------------------
@@ -441,9 +451,11 @@ def _main():
     meta = " · ".join(p for p in (f"{DATASET_LABEL} {n:,}명" if n else None, model or None) if p)
     t, ok = _targets_and_pass(metrics)
     roc_card, pr_card, charts = _curves(metrics, t, ok)
+    kpi, cls_card = _tiles(metrics, t, ok)
+    # 공정성 · 통계 검증과 같은 틀: 왼쪽 340px 목표 지표 카드(두 줄 높이),
+    # 오른쪽 윗줄 ROC · PR, 아랫줄 혼동행렬 · 분류 지표
     body = (V.head(TITLE, meta)
-            + f'<div class="row3">{roc_card}{pr_card}{_confusion(metrics)}</div>'
-            + _tiles(metrics, t, ok)
+            + f'<div class="stat-grid">{kpi}{roc_card}{pr_card}{_confusion(metrics)}{cls_card}</div>'
             + V.bonus("기존 모델과 비교 (A/B 테스트)", _tab_ab())
             + V.bonus("데이터 변화 감지 (PSI · CSI)", _tab_drift()))
     V.render("mv-perf", body, {"charts": charts})
