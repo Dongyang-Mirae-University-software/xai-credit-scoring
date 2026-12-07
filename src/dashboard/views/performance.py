@@ -217,16 +217,14 @@ def _policy(key, a, row, thr, is_key):
         big = (f'<del>{V.pct(a["bad_rate"], 2)}</del><span>→</span><b>{V.pct(b["bad_rate"], 2)}</b>'
                f'{_chg(d_bad, True, 2)}')
         cap = f'대손율 · 연체 {a["n_bad_approved"]:,}명 → {b["n_bad_approved"]:,}명'
-        other = (f'<div class="r"><span>승인율</span><span>{V.pct(a["approval_rate"])} → {V.pct(b["approval_rate"])}'
-                 f'{_chg(d_app, False, 1) if abs(d_app) >= 0.05 else ""}</span></div>')
+        other = ""  # 승인율은 맞춘 값이라 줄을 두지 않는다 (열 제목이 조건을 말해 줌)
     elif key == "same_bad_rate":
         q, t = "대손율을 똑같이 맞추면", ("더 많이 승인해요" if d_app > 0 else "덜 승인해요")
         big = (f'<del>{V.pct(a["approval_rate"])}</del><span>→</span><b>{V.pct(b["approval_rate"])}</b>'
                f'{_chg(d_app, False, 1)}')
         more = b["n_approved"] - a["n_approved"]
         cap = f"승인율 · {abs(more):,}명 {'더' if more >= 0 else '덜'} 승인"
-        other = (f'<div class="r"><span>대손율</span><span>{V.pct(a["bad_rate"], 2)} → {V.pct(b["bad_rate"], 2)}'
-                 f'{_chg(d_bad, True, 2) if abs(d_bad) >= 0.05 else ""}</span></div>')
+        other = ""  # 대손율은 맞춘 값이라 줄을 두지 않는다 (열 제목이 조건을 말해 줌)
     else:
         both = d_app >= 0 and d_bad <= 0
         q, t = "승인 기준을 똑같이 두면", ("둘 다 좋아져요" if both else "승인율과 대손율이 함께 바뀌어요")
