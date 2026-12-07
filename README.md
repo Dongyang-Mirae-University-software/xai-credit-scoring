@@ -318,7 +318,7 @@ docker compose up --build     # 처음 한 번은 이미지 빌드에 몇 분 �
 
 | 열⁠기 | 주소 |
 | --- | --- |
-| 🖥️&nbsp;대⁠시⁠보⁠드 | http://localhost:8501 - 고객 심사 첫 화면의 "시연용 샘플"(일반 고객 · 씬파일러)부터 눌러 보세요 |
+| 🖥️&nbsp;대⁠시⁠보⁠드 | http://localhost:8501 - 아래 시연용 고객의 이름 · 주민등록번호로 시작해 보세요 |
 | 🔌&nbsp;API&nbsp;문⁠서&nbsp;(Swagger) | http://localhost:8000/docs |
 | 🧪&nbsp;MLflow | http://localhost:5000 |
 

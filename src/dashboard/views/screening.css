@@ -77,6 +77,10 @@
 .scr-rc-rank { font-size: 13px; font-weight: 700; color: var(--ink-3); }
 .scr-rc h3 { margin: 2px 0 0; padding: 0; font-size: 21px; font-weight: 700; line-height: 1.35; color: var(--ink); }
 .scr-rc > strong { display: block; margin: 0 0 8px; font-size: 30px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; color: var(--fail-text); font-variant-numeric: tabular-nums; }
+/* 승인에 도움이 된 정보: 묶음 · 이름 · 값만 (문장 · 구분선 없음) */
+.scr-rc.ok { padding: 16px 28px; }
+.scr-rc.ok h3 { font-size: 18px; }
+.scr-rc.ok > strong { margin: 4px 0 0; font-size: 28px; color: var(--ok-text); }
 .scr-rc-bars { display: flex; flex-direction: column; gap: 8px; }
 .scr-rc-bar { display: grid; grid-template-columns: 112px minmax(0, 1fr) 80px; align-items: center; gap: 12px; font-size: 13px; color: var(--ink-3); }
 .scr-rc-bar i { display: block; height: 12px; border-radius: 6px; background: var(--fill); }
@@ -94,8 +98,11 @@
 .st-key-scr-next > [data-testid="stLayoutWrapper"] { flex: 1 1 0; min-width: 0; }
 .st-key-scr-go-cf, .st-key-scr-go-xai {
   position: relative; gap: 0; padding: 10px 32px; border-radius: var(--radius-card); background: var(--card); cursor: pointer;
+  border: 1px solid var(--border);
 }
-.st-key-scr-go-cf:hover, .st-key-scr-go-xai:hover { background: var(--fill); }
+/* 마우스를 올려도 카드가 바탕(회색)에 묻히지 않게: 흰 바탕 유지 + 테두리 · 화살표만 진하게 */
+.st-key-scr-go-cf:hover, .st-key-scr-go-xai:hover { background: var(--card); border-color: var(--input); }
+.st-key-scr-go-cf:hover .scr-act i, .st-key-scr-go-xai:hover .scr-act i { color: var(--ink-2); }
 .scr-act { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: center; }
 .scr-act b { grid-column: 1; font-size: 18px; font-weight: 700; color: var(--ink); }
 .scr-act span { grid-column: 1; margin-top: 2px; font-size: 15px; color: var(--ink-3); }

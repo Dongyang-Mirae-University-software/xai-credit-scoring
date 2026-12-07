@@ -41,7 +41,7 @@ def _start_view():
 
 
 # ---------------------------------------------------------------------------
-# 결과 화면 (#213): 고객 정보 카드 → 계기판 · 판정 / 연체 확률 → 거절 사유 3가지 → 승인되려면 · 판단 근거 자세히
+# 결과 화면 (#213): 고객 정보 카드 → 계기판 · 판정 / 연체 확률 → 거절 사유 3가지(승인이면 승인에 도움이 된 정보 3가지) → 승인되려면 · 판단 근거 자세히
 # ---------------------------------------------------------------------------
 def _info_html(profile, result):
     """고객 정보 카드: 고객 · 나이 · 성별 · 월소득 · 부채비율 · 연체 기록 · 고객 유형."""
@@ -223,6 +223,21 @@ def _reasons_html(explain):
     return f'<div class="scr-rcs">{"".join(cards)}</div>'
 
 
+def _helps_html(explain, profile):
+    """승인 고객: 연체 위험을 가장 많이 낮춘 정보 3가지 카드 (SHAP 음수 상위). 값은 심사 요청 단위(profile)."""
+    shap = explain.get("shap_values") or {}
+    downs = sorted(((f, v) for f, v in shap.items() if v < 0), key=lambda kv: kv[1])[:REASON_LIMIT]
+    cards = []
+    for feature, _ in downs:
+        cards.append(
+            f'<article class="scr-card scr-rc ok"><span class="scr-rc-rank">{F.GROUP_LABELS[F.group_of(feature)]}</span>'
+            f'<h3>{escape(F.name(feature))}</h3>'
+            f'<strong>{escape(F.fmt_input(feature, profile.get(feature)))}</strong></article>')
+    if not cards:
+        return '<p class="scr-rc-empty">승인 이유를 받지 못했어요</p>'
+    return f'<div class="scr-rcs">{"".join(cards)}</div>'
+
+
 def _action(key, title, desc, tab):
     """아래 칸 하나: 카드 전체가 버튼 (누르면 이 고객의 XAI 분석 해당 탭으로)."""
     with st.container(key=key):
@@ -251,12 +266,13 @@ def _result_view():
 
     st.html(_info_html(profile, result) + _decision_html(result, explain))
 
-    # 거절 사유 3가지 (승인 고객은 없음). 승인 이유는 고객에게 안내할 의무가 없어 XAI 분석에서만 본다
-    if not approved:
-        if explain_error is not None:
-            st.html(api_error_html("POST /explain", explain_error, "banner"))
-        else:
-            st.html(f'<h2 class="scr-sec">거절 사유 {REASON_LIMIT}가지</h2>{_reasons_html(explain)}')
+    # 거절: 거절 사유 3가지 (과제 노션 최소 3가지). 승인: 승인에 도움이 된 정보 3가지 (빈 화면이 되지 않게)
+    if explain_error is not None:
+        st.html(api_error_html("POST /explain", explain_error, "banner"))
+    elif not approved:
+        st.html(f'<h2 class="scr-sec">거절 사유 {REASON_LIMIT}가지</h2>{_reasons_html(explain)}')
+    else:
+        st.html(f'<h2 class="scr-sec">승인에 도움이 된 정보 {REASON_LIMIT}가지</h2>{_helps_html(explain, profile)}')
 
     with st.container(key="scr-next", horizontal=True, gap=None):
         if not approved:
