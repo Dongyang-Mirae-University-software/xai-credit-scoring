@@ -99,6 +99,7 @@
         add(s, 'text', {x: cx, y: base + 18, 'text-anchor': 'middle', 'font-size': 12, fill: C.ink2}, g.name);
       });
       if (o.line != null) add(s, 'line', {x1: m.l, x2: w - m.r, y1: Y(o.line), y2: Y(o.line), stroke: C.ink, 'stroke-dasharray': '4 4', 'stroke-width': 1.2});
+      if (o.line != null && o.lineLabel) add(s, 'text', {x: w - m.r, y: Y(o.line) - 6, 'text-anchor': 'end', 'font-size': 11, 'font-weight': 700, fill: C.ink2, ...HALO}, o.lineLabel);
       heads.forEach(([hx, t]) => add(s, 'text', {x: hx, y: base + 38, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: C.ink}, t));
     },
 
@@ -123,10 +124,12 @@
           if (!close && Math.abs(X(r.b) - X(r.a)) > 22)
             add(s, 'path', {d: `M${X(r.b) + (r.b > r.a ? -10 : 10)} ${ty} L${X(r.a) + (r.b > r.a ? 12 : -12)} ${ty}`, stroke: C.accent, 'stroke-width': 1.5, 'stroke-dasharray': '3 3', 'marker-end': 'url(#mvArrow)'});
           tip(add(s, 'circle', {cx: X(r.b), cy: ty, r: 7, fill: '#fff', stroke: bc, 'stroke-width': 2.5}), `보정 전 ${r.label} ${r.bt}`);
-          if (!close) add(s, 'text', {x: X(r.b), y: ty - 15, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: bc, ...HALO}, `보정 전 ${r.bt}`);
+          if (!close && o.labels !== false) add(s, 'text', {x: X(r.b), y: ty - 15, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: bc, ...HALO}, `보정 전 ${r.bt}`);
         }
         tip(add(s, 'circle', {cx: X(r.a), cy: ty, r: 7, fill: C.accent, stroke: '#fff', 'stroke-width': 2}), `${r.b != null ? '보정 후 ' : ''}${r.label} ${r.at}`);
-        if (close) {
+        if (o.labels === false) {
+          // 값은 다른 카드에 있으므로 점만 (마우스를 올리면 값이 보임)
+        } else if (close) {
           // 두 점이 붙어 있으면 라벨을 한 줄로: '보정 후 0.99 · 보정 전 1.00' (두 점 가운데 위)
           const t = add(s, 'text', {x: (X(r.a) + X(r.b)) / 2, y: ty - 15, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, ...HALO});
           add(t, 'tspan', {fill: C.accent}, `보정 후 ${r.at}`);

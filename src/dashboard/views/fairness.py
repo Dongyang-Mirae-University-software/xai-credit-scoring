@@ -124,14 +124,15 @@ def _bars(before, after):
             values += [a * 100] + ([b * 100] if b is not None else [])
         if groups:
             per.append((attr, groups))
-    lo = max(0, min(50, math.floor((min(values) - 5) / 10) * 10)) if values else 50
+    # 막대 길이가 값을 그대로 보여 주도록 세로축은 항상 0% 부터 (#253 이후 점검)
+    lo = 0
     right = V.legend(([("var(--bar-b)", "보정 전")] if after is not None else [])
                      + [("var(--accent)", "보정 후" if after is not None else "승인율")])
     cards, charts = [], {}
     for attr, groups in per:
         cid = f"colb_{attr}"
         charts[cid] = {"type": "colbars", "groups": groups, "attrs": [{"label": "", "n": len(groups)}],
-                       "lo": lo, "hi": 100, "line": None}
+                       "lo": lo, "hi": 100, "line": None, "step": 20}
         tip = ("회색은 보정 전, 파랑은 보정 후 승인율이에요. 막대 높이가 비슷할수록 집단 사이가 공평해요. "
                "보정 후에는 집단마다 승인 기준을 달리 정해 승인율을 맞췄어요.")
         cards.append(V.card(BAR_TITLES.get(attr, _label_of(attr)), "",
@@ -159,13 +160,15 @@ def _di_compare(before, after, criteria, lead):
     di_min, di_max = criteria["di_min"], criteria.get("di_max") or max(vals + [1.25])
     lo = min(0.5, math.floor((min(vals + [di_min]) - 0.1) * 10) / 10)
     hi = max(1.5, math.ceil((max(vals + [di_max]) + 0.1) * 10) / 10)
+    # 값은 위 DI Ratio 카드에 있으므로 그래프에는 점과 기준 칸만 (마우스를 올리면 값이 보임)
     chart = {"type": "dirange", "rows": rows, "band": [di_min, di_max], "lo": lo, "hi": hi,
-             "ticks": sorted({lo, di_min, 1, di_max, hi})}
+             "ticks": sorted({lo, di_min, 1, di_max, hi}), "labels": False}
     body = f'<div class="vc"><div id="dirng" class="chart" style="height:{len(rows) * 92}px"></div></div>'  # 줄 사이를 넓혀 눈금 숫자와 다음 줄 이름이 붙지 않게
     tip = (f"초록 칸이 기준({_rule(criteria)})이에요. 보정 전 값에서 보정 후 값으로 어떻게 바뀌었는지 보여 주고, "
-           "기준 밖 값은 빨강이에요. 1에 가까울수록 두 집단 승인율이 비슷해요.")
+           "기준 밖 값은 빨강이에요. 1에 가까울수록 두 집단 승인율이 비슷해요. 숫자는 위 DI Ratio 카드에 있어요.")
+    lgd = V.legend([("var(--bar-b)", "보정 전"), ("var(--accent)", "보정 후")]) if after is not None else ""
     return V.card("DI Ratio 보정 전후" if after is not None else "DI Ratio", "", body,
-                  f'<span class="k">기준 {V.esc(_rule(criteria))}</span>', help=tip), chart
+                  lgd or f'<span class="k">기준 {V.esc(_rule(criteria))}</span>', help=tip), chart
 
 
 def _eo_compare(before, after, criteria):
@@ -207,23 +210,25 @@ def _method(mitigation):
         if not row:
             continue
         heads.append({"label": GENDER_LABELS.get(g, g), "n": len(row)})
-        groups += [{"name": _group_label(a).replace("세 이상", "+").replace("세", ""), "b": None if thr is None else thr * 100, "a": gt[f"{g}|{a}"] * 100}
+        groups += [{"name": _group_label(a).replace("세 이상", "+").replace("세", ""), "b": None, "a": gt[f"{g}|{a}"] * 100}
                    for a in row]
     # 막대 위에 값이 적혀 있으므로 세로축 눈금은 0 · 50 · 100% 만 (10% 간격이면 글자끼리 붙음)
-    chart = {"type": "colbars", "groups": groups, "attrs": heads, "lo": 0, "hi": 100, "line": None,
-             "step": 50} if groups else None
+    # 보정 전에는 모든 집단이 같은 기준이라 막대 대신 점선 한 줄로 그린다
+    chart = {"type": "colbars", "groups": groups, "attrs": heads, "lo": 0, "hi": 100,
+             "line": None if thr is None else thr * 100,
+             "lineLabel": None if thr is None else f"보정 전 {thr:.0%}", "step": 50} if groups else None
 
     # 카드에는 그래프만 둔다. 보정 전 기준은 회색 막대가 이미 보여 주고,
     # 보정 후 승인율 · 한계는 제목 오른쪽 '?' 문장으로 옮긴다 (다른 두 카드와 같은 모양)
     body = f'<div class="vc"><div id="mth" class="chart" style="height:180px"></div></div>' if chart else ""
     tip = ("고객의 연체 확률이 막대 높이(승인 기준)보다 낮으면 승인해요. 막대가 높을수록 그 집단을 더 많이 승인해요. "
-           f"보정 전에는 모든 집단이 같은 기준({'-' if thr is None else f'{thr:.0%}'})이었고, "
+           f"보정 전에는 모든 집단이 같은 기준({'-' if thr is None else f'{thr:.0%}'}, 점선)이었고, "
            "보정 후에는 집단마다 기준을 달리 정해 승인율을 맞췄어요."
            + (f" 보정 후 전체 승인율은 {target:.1%}예요." if target is not None else ""))
     limits = LIMITS.get(method, [])
     if limits:
         tip += " 한계: " + ", ".join(f"{t} - {d}" for t, d in limits) + "."
-    right = (V.legend([("var(--bar-b)", "보정 전"), ("var(--accent)", "보정 후")]) if chart else "")
+    right = (V.legend([("var(--accent)", "보정 후 기준")]) if chart else "")
     return V.card(f"보정 방법 · {title}", "", body, right, help=tip), chart
 
 
