@@ -7,7 +7,7 @@
 }
 
 /* ---------- 1/3 본인 확인 ---------- */
-.st-key-idn-card, .st-key-idn-samples, .st-key-apl-card {
+.st-key-idn-card, .st-key-apl-card {
   width: 100%; max-width: 600px; margin: 0 auto; box-sizing: border-box;
 }
 .st-key-idn-card {
@@ -48,11 +48,6 @@
 .idn-notice.pending { background: var(--mid-bg); color: var(--mid-text); }
 .st-key-idn-manual { margin-top: 10px; }
 .st-key-idn-manual button { background: var(--fill); }
-
-.st-key-idn-samples { justify-content: center; flex-wrap: wrap; }
-.idn-samples-label { font-size: 13px; color: var(--ink-3); margin-right: 4px; }
-.st-key-idn-samples button { height: 34px; min-height: 34px; padding: 0 14px; border-radius: 999px; background: #FFF !important; }
-.st-key-idn-samples button p { font-size: 13px; }
 
 /* ---------- 2/3 신청 정보 ---------- */
 .st-key-apl-card {

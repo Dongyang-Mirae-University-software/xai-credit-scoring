@@ -5,7 +5,8 @@
     → 불러오기 연출: 신용정보 · 대안정보를 가져오는 기관을 보여 준다 (config.CB_LOADING_SECONDS)
 3/3 전체 확인: 모든 정보를 보여 주고, 틀린 것만 고쳐 심사 실행 → POST /predict + /explain → 결과 화면
     (결과는 POST /screenings 로 서버 이력에 바로 남는다)
-- 조회 결과가 없거나 조회 API 가 아직 없으면 '직접 입력'(나이 · 성별은 주민등록번호로 채운다, 연출 없이 3/3) 또는 시연용 샘플
+- 조회 결과가 없거나 조회 API 가 아직 없으면 '직접 입력'(나이 · 성별은 주민등록번호로 채운다, 연출 없이 3/3)
+- 시연용 고객: 남궁 940307-1111111(씬파일러 · 승인), 명진 940307-2222222(일반 고객 · 거절). data/customers.json 의 가짜 값
 - 결과 화면 '정보 수정' · XAI '조건 바꿔 재심사' → 그 고객 값이 채워진 3/3 화면
 
 주민등록번호는 조회 요청에만 쓴다. 심사 요청 · 이력에는 넣지 않고 화면에는 가린 값(900101-1******)만 남긴다.
@@ -88,7 +89,6 @@ SOURCES = {"bank": "은행 보유 정보", "manual": "직접 입력", "sample": 
 
 SAMPLES_PATH = Path(__file__).resolve().parent.parent / "samples.json"
 CUSTOMERS = {c["customer_id"]: c for c in json.loads(SAMPLES_PATH.read_text(encoding="utf-8"))}
-SAMPLE_CHIPS = [(cid, c["sample_label"]) for cid, c in CUSTOMERS.items() if c.get("sample_label")]
 
 
 # ---------------------------------------------------------------------------
@@ -293,10 +293,6 @@ def _manual():
     _open_flow(profile, "manual")
 
 
-def _sample(customer_id):
-    _open_flow(find_customer(customer_id), "sample")
-
-
 def _field_error(key):
     message = (st.session_state.get("idn_errors") or {}).get(key)
     if message:
@@ -329,17 +325,10 @@ def render_identify(disabled=False):
         elif kind in ("not_found", "pending"):
             text = ("일치하는 고객 정보가 없어요. 이름과 주민등록번호를 다시 확인하거나, 처음 오신 고객이면 직접 입력해 주세요."
                     if kind == "not_found" else
-                    "정보 조회 API(POST /customers/lookup)가 아직 서버에 없어요. 직접 입력하거나 시연용 샘플로 진행해 주세요.")
+                    "정보 조회 API(POST /customers/lookup)가 아직 서버에 없어요. 직접 입력해 주세요.")
             st.html(f'<div class="idn-notice {kind}">{escape(text)}</div>')
             st.button("고객 정보 직접 입력하기", key="idn-manual", on_click=_manual, disabled=disabled,
                       use_container_width=True)
-
-    if SAMPLE_CHIPS:
-        with st.container(key="idn-samples", horizontal=True, vertical_alignment="center", gap="small"):
-            st.html('<span class="idn-samples-label">시연용 샘플</span>')
-            for customer_id, label in SAMPLE_CHIPS:
-                st.button(label, key=f"idn-sample-{customer_id}", on_click=_sample, args=(customer_id,),
-                          disabled=disabled)
 
 
 # ---------------------------------------------------------------------------
