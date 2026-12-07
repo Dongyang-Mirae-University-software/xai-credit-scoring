@@ -69,8 +69,6 @@ def _curves(m, t, ok):
     thr = cm.get("threshold")
     lgd = [(ACCENT, f"우리 모델 ({name})")] + ([(BASELINE, f"기존 방식 ({_base_names(base)[1]})")] if base.get("roc_curve") else [])
     auc = m.get("auc")
-    # #226: 설명 줄 없이, 과제 노션 이름(ROC Curve 등)은 제목 옆 작은 글자로만 둔다
-    roc_tag = f'<span class="k">AUC {"-" if auc is None else f"{auc:.3f}"}</span>'
     # 범례는 두 카드 모두 제목 줄 오른쪽에 둔다: 그래프 위치 · 크기가 두 카드에서 같아진다
     head_lgd = V.legend(lgd)
     chart = '<div id="{}" class="chart" style="height:160px"></div>'
@@ -78,11 +76,12 @@ def _curves(m, t, ok):
     thr_txt = f"연체 확률 {thr:.0%} 미만 승인" if thr is not None else "지금 승인 기준"
     roc_tip = ("승인 기준을 바꿔 가며, 걸러낸 연체 고객 비율(세로)과 잘못 거절한 정상 고객 비율(가로)을 이은 곡선이에요. "
                "왼쪽 위에 붙을수록 좋고, 곡선 아래 넓이가 AUC예요(1에 가까울수록 좋음). "
-               f"빨간 점은 지금 기준({thr_txt}), 대각선은 동전 던지기 수준이에요.")
+               f"빨간 점은 지금 기준({thr_txt}), 대각선은 동전 던지기 수준이에요."
+               + ("" if auc is None else f" 우리 모델 AUC는 {auc:.3f}예요."))
     pr_tip = ("가로는 걸러낸 연체 고객 비율(Recall), 세로는 거절한 고객 중 실제 연체 비율(Precision)이에요. "
-              "오른쪽 위에 붙을수록 좋아요. "
+              "오른쪽 위에 붙을수록 좋아요. 빨간 점은 지금 승인 기준이에요. "
               + (f"점선은 모두 거절했을 때(연체율 {default_rate * 100:.1f}%)예요." if default_rate is not None else ""))
-    roc_card = V.card("ROC Curve", "", chart.format("roc"), head_lgd + roc_tag, help=roc_tip)
+    roc_card = V.card("ROC Curve", "", chart.format("roc"), head_lgd, help=roc_tip)
     pr_card = V.card("Precision-Recall Curve", "", chart.format("pr"), head_lgd, help=pr_tip)
 
     roc, pr = m.get("roc_curve") or {}, m.get("pr_curve") or {}
@@ -103,17 +102,17 @@ def _curves(m, t, ok):
     if m.get("recall") is not None and m.get("precision") is not None:
         pr_pt = [m["recall"], m["precision"]]
     now = "지금 기준"
-    roc_label = [now, f"연체 {roc_pt[1]:.1%} 거름"] if roc_pt else None
-    pr_label = [now, f"거절 중 {pr_pt[1]:.1%} 연체"] if pr_pt else None
+    # 점 옆에는 이름만 둔다: 값(Recall · Precision)은 혼동행렬 · 분류 지표에 있다
+    roc_label = [now] if roc_pt else None
+    pr_label = [now] if pr_pt else None
     charts = {
         "roc": {"type": "line", "series": series_roc, "xl": "잘못 거절한 정상 고객 비율 (FPR) →",
                 "yl": "걸러낸 연체 (TPR) →", "xs": "FPR", "ys": "TPR", "ref": [[0, 0], [1, 1]], "pt": roc_pt,
-                "ptLabel": roc_label, "refLabel": {"x": 0.62, "y": 0.62, "dy": 16, "text": "동전 던지기 수준"}},
+                "ptLabel": roc_label},
         "pr": {"type": "line", "series": series_pr, "xl": "걸러낸 연체 고객 비율 (Recall) →",
                "yl": "거절 중 연체 (Precision) →", "xs": "Recall", "ys": "Precision",
                "ref": [[0, default_rate], [1, default_rate]] if default_rate is not None else None, "pt": pr_pt,
-               "ptLabel": pr_label, "ptLabelAt": [0.98, 0.62],
-               "refLabel": {"x": 0.02, "y": default_rate, "dy": -6, "text": "모두 거절 시"} if default_rate is not None else None},
+               "ptLabel": pr_label, "ptLabelAt": [0.98, 0.5]},
     }
     return roc_card, pr_card, charts
 
@@ -140,7 +139,7 @@ def _tiles(m, t, ok):
         ("Precision", f3(m.get("precision")), "", None, "거절한 고객 중 실제로 연체한 고객의 비율이에요."),
         ("Recall", f3(m.get("recall")), "", None, "실제로 연체한 고객 중 모델이 거절해 걸러낸 비율이에요."),
         ("F1", f3(m.get("f1")), "", None, "Precision과 Recall을 함께 본 점수(조화 평균)예요. 둘 다 높아야 커져요."),
-        (f"기준 모델 AUC ({base_name})", f3(base_auc), "", None,
+        (f"{base_name} 모델 AUC", f3(base_auc), "", None,
          f"금융 정보만 쓴 기존 방식({base_name})의 AUC예요. 우리 모델과 비교하는 기준이에요."),
     ]
     # 공정성 DI Ratio 카드와 같은 모양: 목표 지표 4개는 큰 숫자 카드, 나머지 4개는 '분류 지표' 카드
@@ -162,11 +161,10 @@ def _tiles(m, t, ok):
 # ---------------------------------------------------------------------------
 # 혼동행렬 + 한눈에
 # ---------------------------------------------------------------------------
-def _cell(value, rate, code, label, correct):
+def _cell(value, rate, code, correct):
     """칸 바탕은 모두 같은 회색. 틀린 판단만 숫자를 빨강으로, 아래 막대 길이 = 그 줄(실제 고객)에서의 비율."""
     cls = "ok" if correct else "no"
-    return (f'<div class="c {cls}"><div class="ct"><b>{value:,}</b><em>{rate * 100:.1f}%</em></div>'
-            f'<span>{code} · {label}</span><i><s style="width:{rate * 100:.1f}%"></s></i></div>')
+    return f'<div class="c {cls}"><b>{value:,}</b><span>{code} · {rate * 100:.1f}%</span></div>'
 
 
 def _confusion(m):
@@ -181,13 +179,14 @@ def _confusion(m):
     r = lambda a, b: a / b if b else 0  # noqa: E731
     # 가로 = 모델 판단(예측), 세로 = 실제 결과. 칸 비율은 그 줄(실제 고객) 안에서의 비율
     matrix = (f'<div class="cm cm2"><span></span><span class="ch2">승인</span><span class="ch2">거절</span>'
-              f'<span class="rh">실제 정상<b>{normal:,}명</b></span>'
-              f'{_cell(tn, r(tn, normal), "TN", "True Negative", True)}{_cell(fp, r(fp, normal), "FP", "False Positive", False)}'
-              f'<span class="rh">실제 연체<b>{default:,}명</b></span>'
-              f'{_cell(fn, r(fn, default), "FN", "False Negative", False)}{_cell(tp, r(tp, default), "TP", "True Positive", True)}</div>')
+              '<span class="rh">실제 정상</span>'
+              f'{_cell(tn, r(tn, normal), "TN", True)}{_cell(fp, r(fp, normal), "FP", False)}'
+              '<span class="rh">실제 연체</span>'
+              f'{_cell(fn, r(fn, default), "FN", False)}{_cell(tp, r(tp, default), "TP", True)}</div>')
     tip = (f"Test 고객 {total:,}명을 실제 결과(세로: 정상 / 연체)와 모델 판단(가로: 승인 / 거절)으로 나눈 표예요. "
-           "Positive = 연체(거절), Negative = 정상(승인)이에요. "
-           "검은 숫자는 맞게, 빨간 숫자는 틀리게 판단한 고객이에요. 퍼센트와 막대는 그 줄(실제 고객) 안에서의 비율이에요.")
+           "Positive = 연체(거절), Negative = 정상(승인)이에요. TN·FP·FN·TP는 True/False Negative/Positive의 줄임말이에요. "
+           f"실제 정상 {normal:,}명, 실제 연체 {default:,}명이에요. "
+           "검은 숫자는 맞게, 빨간 숫자는 틀리게 판단한 고객이에요. 퍼센트는 그 줄(실제 고객) 안에서의 비율이에요.")
     return V.card("혼동행렬 (Confusion Matrix)", "", matrix, tag, help=tip)
 
 
