@@ -185,15 +185,22 @@ def _two_way_panel(two):
     # 짧은 이름표 + 숫자 (#182 공통 원칙). 폴드 대응 확인: 같은 폴드의 네 칸은 독립이 아니어서
     # 폴드마다 (씬파일러 향상 − 일반 향상)을 구해 다시 검정한 값
     checks = []
-    if did:
-        checks.append(("폴드 대응 확인 · 향상 차이", f'{did["mean"]:+.3f} (p {V.p_text(did["p_value"])})'))
-        checks.append(("95% 신뢰구간", f'{did["ci_low"]:.3f} ~ {did["ci_high"]:.3f}'))
-        checks.append(("씬파일러 향상이 더 큰 폴드", f'{did["positive_folds"]} / {did["n_folds"]}개'))
     inter = rows.get("segment×config") or {}
     thin_up, norm_up = (simple.get("씬파일러") or {}).get("mean"), (simple.get("일반") or {}).get("mean")
     p_inter = V.p_text(inter.get("p_value", 1))
-    if inter.get("is_significant") and thin_up and norm_up and norm_up > 0 and thin_up > norm_up:
-        checks.append(("결론 · 대안 데이터 효과", f"씬파일러 {thin_up / norm_up:.1f}배 (교호작용 p {p_inter})"))
+    thin_wins = inter.get("is_significant") and thin_up and norm_up and norm_up > 0 and thin_up > norm_up
+    if did:
+        if thin_wins:
+            # 향상 차이와 결론(몇 배)을 한 줄로: 둘 다 왼쪽 그래프 끝 숫자에서 나오는 값
+            checks.append(("결론 · 씬파일러 향상", f'일반 고객보다 {did["mean"]:+.3f} 큼 '
+                                                 f'({thin_up / norm_up:.1f}배, p {V.p_text(did["p_value"])})'))
+        else:
+            checks.append(("폴드 대응 확인 · 향상 차이", f'{did["mean"]:+.3f} (p {V.p_text(did["p_value"])})'))
+        checks.append(("95% 신뢰구간", f'{did["ci_low"]:.3f} ~ {did["ci_high"]:.3f}'))
+        checks.append(("씬파일러 향상이 더 큰 폴드", f'{did["positive_folds"]} / {did["n_folds"]}개'))
+    if thin_wins:
+        if not did:
+            checks.append(("결론 · 대안 데이터 효과", f"씬파일러 {thin_up / norm_up:.1f}배 (교호작용 p {p_inter})"))
     elif inter.get("is_significant"):
         checks.append(("결론 · 대안 데이터 효과", f"{_did_bigger(two)}에게 더 큼 (교호작용 p {p_inter})"))
     else:
