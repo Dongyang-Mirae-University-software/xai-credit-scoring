@@ -103,14 +103,14 @@
 <details>
 <summary>⚖️ <b>공정성</b> - 성별 · 연령대 승인율, 보정 전후 연령대 DI 1.254(미달) → 0.99(통과)</summary>
 
-![공정성 화면: 연령대 DI 0.99 통과(보정 전 1.254), 성별 DI 0.99, TPR 차이 0.04, FPR 차이 0.06, 성별 · 연령대 보정 전후 승인율, Equalized Odds 보정 전후](docs/images/fairness.png)
+![공정성 화면: 연령대 DI 0.99 통과(보정 전 1.254), 성별 DI 0.99, 성별 · 나이별 보정 전후 승인율, TPR 차이 0.15→0.04, FPR 차이 0.18→0.06, 보정 전 공통 기준 50%에서 집단별 승인 기준으로 바꾼 Threshold Adjustment](docs/images/fairness.png)
 
 </details>
 
 <details>
 <summary>📈 <b>모델 성능</b> - 성능 목표 4개 달성, ROC · PR 곡선</summary>
 
-![모델 성능 화면: AUC 0.889(기준 모델 LR 0.859), KS 0.613, 씬파일러 AUC 향상 +0.066, PSI 0.001 미만, ROC · Precision-Recall 곡선](docs/images/performance.png)
+![모델 성능 화면: 목표 지표 AUC 0.889, KS 0.613, 씬파일러 AUC 향상 +0.066, PSI 0.001 미만 모두 달성, ROC · Precision-Recall 곡선과 지금 기준, 혼동행렬 TN 17,557 · FP 3,439 · FN 338 · TP 1,166, Precision 0.253 · Recall 0.775 · F1 0.382 · LR 모델 AUC 0.859](docs/images/performance.png)
 
 </details>
 
@@ -124,7 +124,7 @@
 <details>
 <summary>📊 <b>통계 검증</b> - 두 ANOVA 모두 p < 0.001, Tukey HSD</summary>
 
-![통계 검증 화면: 검증 1 F=39.2, 검증 2 F=51.2, 모두 유의](docs/images/statistical_test.png)
+![통계 검증 화면: One-way ANOVA 검증 1 F=39.2, 검증 2 F=51.2 모두 차이 있음, 피처 구성 · 알고리즘별 95% 신뢰구간(통합 0.873, LightGBM 0.884), Tukey HSD 짝 비교](docs/images/statistical_test.png)
 
 </details>
 
