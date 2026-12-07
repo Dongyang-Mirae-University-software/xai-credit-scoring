@@ -228,13 +228,11 @@ def _helps_html(explain, profile):
     shap = explain.get("shap_values") or {}
     downs = sorted(((f, v) for f, v in shap.items() if v < 0), key=lambda kv: kv[1])[:REASON_LIMIT]
     cards = []
-    for i, (feature, _) in enumerate(downs, 1):
-        label, value = F.name(feature), F.fmt_input(feature, profile.get(feature))
-        sentence = f'{label}{F.josa(label, "이", "가")} {value}{F.euro(value)} 연체 위험을 낮췄습니다.'
+    for feature, _ in downs:
         cards.append(
-            f'<article class="scr-card scr-rc ok"><span class="scr-rc-rank">이유 {i} · '
-            f'{F.GROUP_LABELS[F.group_of(feature)]}</span><h3>{escape(label)}</h3>'
-            f'<strong>{escape(value)}</strong><p>{escape(sentence)}</p></article>')
+            f'<article class="scr-card scr-rc ok"><span class="scr-rc-rank">{F.GROUP_LABELS[F.group_of(feature)]}</span>'
+            f'<h3>{escape(F.name(feature))}</h3>'
+            f'<strong>{escape(F.fmt_input(feature, profile.get(feature)))}</strong></article>')
     if not cards:
         return '<p class="scr-rc-empty">승인 이유를 받지 못했어요</p>'
     return f'<div class="scr-rcs">{"".join(cards)}</div>'
