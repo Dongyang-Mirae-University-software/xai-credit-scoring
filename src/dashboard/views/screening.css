@@ -77,6 +77,7 @@
 .scr-rc-rank { font-size: 13px; font-weight: 700; color: var(--ink-3); }
 .scr-rc h3 { margin: 2px 0 0; padding: 0; font-size: 21px; font-weight: 700; line-height: 1.35; color: var(--ink); }
 .scr-rc > strong { display: block; margin: 0 0 8px; font-size: 30px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; color: var(--fail-text); font-variant-numeric: tabular-nums; }
+.scr-rc.ok > strong { color: var(--ok-text); }
 .scr-rc-bars { display: flex; flex-direction: column; gap: 8px; }
 .scr-rc-bar { display: grid; grid-template-columns: 112px minmax(0, 1fr) 80px; align-items: center; gap: 12px; font-size: 13px; color: var(--ink-3); }
 .scr-rc-bar i { display: block; height: 12px; border-radius: 6px; background: var(--fill); }
