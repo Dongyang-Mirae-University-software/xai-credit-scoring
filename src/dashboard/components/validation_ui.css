@@ -105,13 +105,13 @@
 /* 행 제목은 오른쪽 정렬로 칸에 바짝 붙인다 (칸과 6px) */
 .mv .cm2 .rh { display: flex; flex-direction: column; align-items: flex-end; text-align: right; margin-right: -6px; gap: 2px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .mv .cm2 .rh b { font-size: 13px; font-weight: 500; color: var(--ink-3); }
-.mv .cm2 .c { background: var(--fill); color: var(--ink); gap: 2px; }
-.mv .stat-grid .cm2 .c { padding: 4px 14px 6px; }
+.mv .cm2 .c { background: var(--fill); color: var(--ink); flex-direction: row; justify-content: space-between; align-items: baseline; gap: 8px; }
+.mv .stat-grid .cm2 .c { padding: 14px 16px; flex-direction: row; justify-content: space-between; align-items: baseline; }
 .mv .cm2 .c .ct { display: flex; justify-content: space-between; align-items: baseline; }
-.mv .cm2 .c b { display: inline; font-size: 22px; font-weight: 700; line-height: 1.2; }
+.mv .cm2 .c b { display: inline; font-size: 24px; font-weight: 700; line-height: 1.2; }
 .mv .cm2 .c em { font-style: normal; font-size: 15px; font-weight: 700; color: var(--ink-2); }
-.mv .cm2 .c.no b, .mv .cm2 .c.no em { color: var(--red); }
-.mv .cm2 .c span { font-size: 12px; color: var(--ink-3); opacity: 1; }
+.mv .cm2 .c.no b { color: var(--red); }
+.mv .cm2 .c span { font-size: 13px; color: var(--ink-3); opacity: 1; white-space: nowrap; }
 .mv .cm2 .c i { display: block; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
 .mv .cm2 .c i s { display: block; height: 100%; background: var(--ink-2); }
 .mv .cm2 .c.no i s { background: var(--red); }
