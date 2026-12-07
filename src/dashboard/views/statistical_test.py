@@ -64,7 +64,7 @@ CI_TIP = ("점은 교차검증 폴드별 AUC의 평균, 선은 95% 신뢰구간�
 
 def _tukey_card(t, short, what):
     """Tukey HSD 결과 (필수): 검증마다 한 장, 두 모델씩 짝지어 비교."""
-    return V.card("Tukey HSD 사후검정", "", _tukey_table(t), f'<span class="k">{short} {what}</span>', help=TUKEY_TIP)
+    return V.card(f"Tukey HSD · {what}", "", _tukey_table(t), "", help=TUKEY_TIP)
 
 
 # ---------------------------------------------------------------------------
@@ -104,9 +104,9 @@ def _ci_card(t, num, short, what, final):
     best = final if final in t["group_means"] else max(t["group_means"], key=t["group_means"].get)
     chart_id = f"ci{num}"
     n_rows = len([g for g in t["groups"] if g in t["group_means"]])
-    card = V.card("95% 신뢰구간 (CI)", "",
+    card = V.card(f"95% 신뢰구간 · {what}", "",
                   f'<div id="{chart_id}" class="chart" style="height:{n_rows * 36 + 26}px"></div>',
-                  f'<span class="k">{short} {what}</span>', help=CI_TIP)
+                  "", help=CI_TIP)
     return card, chart_id, _ci_chart(t, best)
 
 
@@ -127,7 +127,7 @@ def _anova_card(anova):
         # 2단 정렬: 윗줄 검증 이름 ↔ 판정, 아랫줄 F값(큰 숫자) ↔ p값 · η² (양 끝 맞춤)
         rows.append(f'<div class="di-row"><div class="di-h"><span>{short} {TEST_PLAIN[num]}</span>{state}</div>'
                     f'<div class="di-v"><b>{t["f_statistic"]:.1f}</b><span class="pre">F값 · p {V.p_text(t["p_value"])}'
-                    f'<br>η² <b>{eta:.2f}</b> {V.eta_level_ko(eta)}</span></div></div>')
+                    f' · η² <b>{eta:.2f}</b> {V.eta_level_ko(eta)}</span></div></div>')
     tip = (f"세 그룹 이상의 평균 AUC 차이가 우연인지 확인해요(One-way ANOVA). 큰 숫자는 F값으로, 클수록 차이가 뚜렷해요. "
            f"p값이 {alpha:g}보다 작으면 우연이 아니라고 봐요(차이 있음). η²는 차이의 크기로 0.14 이상이면 커요.")
     return V.card("One-way ANOVA", "", "".join(rows), f'<span class="k">α = {alpha:g}</span>', cls="di", help=tip)
@@ -254,6 +254,12 @@ def _main():
         charts[cid] = chart
         ci_cards.append(card)
         tk_cards.append(_tukey_card(t, short, what))
+    # 두 신뢰구간 그래프의 가로축을 같게 맞춰, 카드끼리 AUC 위치를 바로 비교할 수 있게 한다
+    ci = [c for c in charts.values() if c.get("type") == "ci"]
+    if len(ci) > 1:
+        lo, hi = min(c["lo"] for c in ci), max(c["hi"] for c in ci)
+        for c in ci:
+            c["lo"], c["hi"] = lo, hi
     two_body, ch = _two_way_panel(_load_two_way())
     charts.update(ch)
     # 공정성 화면과 같은 틀: 왼쪽 340px 큰 숫자 카드(One-way ANOVA, 두 줄 높이),
