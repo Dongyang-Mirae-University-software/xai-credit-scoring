@@ -7,8 +7,13 @@ FastAPI 신용평가 API.
 
 실행: uvicorn src.api.main:app --reload  →  http://localhost:8000/docs
 """
+import os
+import threading
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
+from src.api import model
 from src.api.routers import ab_test, anova, counterfactual, customers, drift, explain, fairness, health, metrics, predict, screenings
 
 DESCRIPTION = """
@@ -25,7 +30,17 @@ TAGS = [
     {'name': '06 모니터링', 'description': '데이터 드리프트 (PSI · CSI)'},
 ]
 
-app = FastAPI(title='XAI 기반 대안신용평가 API', version='1.0.0', description=DESCRIPTION, openapi_tags=TAGS)
+@asynccontextmanager
+async def lifespan(_app):
+    # 기동은 바로 끝내고(/health 즉시 응답), 모델은 백그라운드에서 미리 불러 첫 /predict 가 5초를 넘지 않게 한다.
+    # API_WARMUP=0 이면 끈다 (첫 요청 때 불러옴)
+    if os.getenv('API_WARMUP', '1') != '0':
+        threading.Thread(target=model.warm, name='model-warmup', daemon=True).start()
+    yield
+
+
+app = FastAPI(title='XAI 기반 대안신용평가 API', version='1.0.0', description=DESCRIPTION, openapi_tags=TAGS,
+              lifespan=lifespan)
 for module in (health, predict, screenings, customers, explain, counterfactual, fairness, metrics, ab_test, anova, drift):
     app.include_router(module.router)
 

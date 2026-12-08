@@ -2,13 +2,20 @@
 모델·스케일러·SHAP explainer 로딩과 고객 1명 예측/설명.
 
 무거운 라이브러리(joblib, pandas, shap)는 함수 안에서 불러와 서버 기동과 /health 를 가볍게 유지한다.
+대신 서버가 뜨면 warm() 이 백그라운드에서 모델·explainer 를 미리 불러 첫 /predict · /explain 이 느리지 않게 한다
+(처음 불러오기에 모델 15초 · explainer 5초가 걸려 대시보드의 5초 대기를 넘겼다).
 MODEL_PATH / SCALER_PATH / APPROVAL_THRESHOLD 는 환경 변수로 바꿀 수 있다.
 """
 import logging
 import math
 import os
+import threading
+import time
 from functools import lru_cache
 from pathlib import Path
+
+# 미리 불러오기(warm)와 첫 요청이 겹치면 같은 파일을 두 번 읽지 않도록 하나씩
+_LOAD_LOCK = threading.RLock()
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 MODEL_PATH = Path(os.getenv('MODEL_PATH', PROJECT_ROOT / 'models' / 'lightgbm_is_unbalance_integrated_v1.0.joblib'))
@@ -41,9 +48,14 @@ def ready():
 
 
 @lru_cache(maxsize=1)
-def _artifacts():
+def _load_artifacts():
     import joblib
     return joblib.load(MODEL_PATH), joblib.load(SCALER_PATH)
+
+
+def _artifacts():
+    with _LOAD_LOCK:
+        return _load_artifacts()
 
 
 def _scaled(frame):
@@ -99,11 +111,32 @@ def approval_status(prob):
 
 
 @lru_cache(maxsize=1)
-def _explainer():
+def _load_explainer():
     # shortcut: TreeExplainer 전용(배경 데이터 없음). LR 등 비트리 모델을 쓰면 학습 데이터 표본을 background 로 넘겨야 함
     from src.explainer.shap_explainer import make_explainer
     model, _ = _artifacts()
     return make_explainer(model, background=None)
+
+
+def _explainer():
+    with _LOAD_LOCK:
+        return _load_explainer()
+
+
+def warm():
+    """모델 · 스케일러 · SHAP explainer · 씬파일러 판정 모듈을 미리 불러온다. 서버 기동 때 백그라운드 스레드에서 부른다."""
+    if not ready():
+        return
+    log = logging.getLogger(__name__)
+    started = time.perf_counter()
+    try:
+        _artifacts()
+        _explainer()
+        import src.data.simulator  # noqa: F401  (/predict 의 씬파일러 판정)
+    except Exception:  # 미리 불러오기 실패는 서버를 멈추지 않는다 (첫 요청에서 다시 시도하고 그때 오류를 돌려준다)
+        log.exception('모델 미리 불러오기 실패')
+        return
+    log.warning('모델 미리 불러오기 끝 (%.1f초)', time.perf_counter() - started)
 
 
 def _won(features):
