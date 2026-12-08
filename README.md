@@ -46,12 +46,13 @@ AI로 심사할 때는 두 가지도 지켜야 합니다.
 
 ### 목표
 
-| 목표 | 방법 |
-| --- | --- |
-| 금융 기록 밖의 정보로 평가 | 금융 정보 10개에 **대안 데이터 5개**(통신비 정상납부율 · 공과금 납부율 · 소비 일관성 · 정기결제 건수 · 앱 로그인 빈도)를 더해 연체 확률 예측 |
-| 결과의 이유를 설명 | **SHAP**으로 고객마다 결과에 영향을 준 정보와 승인 조건을 제시 |
-| 차별하지 않았음을 증명 | **DI Ratio · Equalized Odds**로 성별 · 연령대를 점검하고, 기준을 넘으면 보정 |
-| 결과를 믿을 수 있게 검증 | Test AUC · KS · PSI, **ANOVA · Tukey HSD**로 성능 차이가 우연이 아님을 확인 |
+<table>
+<tr><th nowrap>목표</th><th>방법</th></tr>
+<tr><td nowrap>금융 기록 밖의 정보로 평가</td><td>금융 정보 10개에 <b>대안 데이터 5개</b>(통신비 정상납부율 · 공과금 납부율 · 소비 일관성 · 정기결제 건수 · 앱 로그인 빈도)를 더해 연체 확률 예측</td></tr>
+<tr><td nowrap>결과의 이유를 설명</td><td><b>SHAP</b>으로 고객마다 결과에 영향을 준 정보와 승인 조건을 제시</td></tr>
+<tr><td nowrap>차별하지 않았음을 증명</td><td><b>DI Ratio · Equalized Odds</b>로 성별 · 연령대를 점검하고, 기준을 넘으면 보정</td></tr>
+<tr><td nowrap>결과를 믿을 수 있게 검증</td><td>Test AUC · KS · PSI, <b>ANOVA · Tukey HSD</b>로 성능 차이가 우연이 아님을 확인</td></tr>
+</table>
 
 ### 데이터와 모델
 
@@ -81,13 +82,14 @@ AI로 심사할 때는 두 가지도 지켜야 합니다.
 
 대출 심사 담당자가 쓰는 대시보드 5개 화면과, 화면에 결과를 주는 API로 이루어져 있습니다.
 
-| 화면 | 기능 |
-| --- | --- |
-| **고객 심사** | 이름 · 주민등록번호로 은행 기록을 불러오고(1/3), 소득 · 부양가족을 확인하고(2/3), 신용정보 · 대안정보를 확인한 뒤(3/3) 심사를 실행합니다. 승인 · 거절, 신용 점수(0 \~ 1000), A \~ E 등급, 연체 확률과 함께 거절 사유 또는 승인에 도움이 된 정보 3가지를 보여 줍니다. |
-| **XAI 분석** | SHAP으로 위험을 높인 정보 · 낮춘 정보 Top 5를 동일 연령대 평균과 비교해 설명합니다. 평균 고객에서 이 고객의 연체 확률까지 정보 하나씩 더해 가는 Waterfall과, 전체 고객 기준 변수 중요도도 봅니다. 거절 고객은 **승인되려면** 탭에서 바꿀 수 있는 정보만 움직여 승인 조건을 제안받습니다(Counterfactual). |
-| **공정성** | 성별 · 연령대별 승인율로 DI Ratio와 Equalized Odds(TPR · FPR 차이)를 계산하고, 집단별 승인 기준선 조정(Threshold Adjustment) 전후를 비교합니다. |
-| **모델 성능** | AUC · KS · PSI · 씬파일러 AUC 향상 목표 달성 여부, ROC · Precision-Recall 곡선, 혼동행렬을 봅니다. 경기 악화 등 시나리오별 점수 PSI와 변수별 CSI로 데이터 변화를 감지합니다. |
-| **통계 검증** | One-way ANOVA 두 가지(데이터 종류별 · 알고리즘별)와 Tukey HSD 짝 비교, 95% 신뢰구간, 고객 유형 × 모델 구성 Two-way ANOVA(보너스 과제)를 봅니다. |
+<table>
+<tr><th nowrap>화면</th><th>기능</th></tr>
+<tr><td nowrap><b>고객 심사</b></td><td>이름 · 주민등록번호로 은행 기록을 불러오고(1/3), 소득 · 부양가족을 확인하고(2/3), 신용정보 · 대안정보를 확인한 뒤(3/3) 심사를 실행합니다. 승인 · 거절, 신용 점수(0 ~ 1000), A ~ E 등급, 연체 확률과 함께 거절 사유 또는 승인에 도움이 된 정보 3가지를 보여 줍니다.</td></tr>
+<tr><td nowrap><b>XAI 분석</b></td><td>SHAP으로 위험을 높인 정보 · 낮춘 정보 Top 5를 동일 연령대 평균과 비교해 설명합니다. 평균 고객에서 이 고객의 연체 확률까지 정보 하나씩 더해 가는 Waterfall과, 전체 고객 기준 변수 중요도도 봅니다. 거절 고객은 <b>승인되려면</b> 탭에서 바꿀 수 있는 정보만 움직여 승인 조건을 제안받습니다(Counterfactual).</td></tr>
+<tr><td nowrap><b>공정성</b></td><td>성별 · 연령대별 승인율로 DI Ratio와 Equalized Odds(TPR · FPR 차이)를 계산하고, 집단별 승인 기준선 조정(Threshold Adjustment) 전후를 비교합니다.</td></tr>
+<tr><td nowrap><b>모델 성능</b></td><td>AUC · KS · PSI · 씬파일러 AUC 향상 목표 달성 여부, ROC · Precision-Recall 곡선, 혼동행렬을 봅니다. 경기 악화 등 시나리오별 점수 PSI와 변수별 CSI로 데이터 변화를 감지합니다.</td></tr>
+<tr><td nowrap><b>통계 검증</b></td><td>One-way ANOVA 두 가지(데이터 종류별 · 알고리즘별)와 Tukey HSD 짝 비교, 95% 신뢰구간, 고객 유형 × 모델 구성 Two-way ANOVA(보너스 과제)를 봅니다.</td></tr>
+</table>
 
 ### 시스템 구조
 
@@ -113,16 +115,17 @@ AI로 심사할 때는 두 가지도 지켜야 합니다.
 
 ## 3. 사용 기술
 
-| 분류 | 기술 | 쓰임 |
-| --- | --- | --- |
-| 언어 | Python 3.12 | 전체 |
-| 데이터 · 모델 | pandas, NumPy, scikit-learn, XGBoost, LightGBM, imbalanced-learn | 전처리, 18개 모델 학습 · 교차검증, SMOTE |
-| 설명 (XAI) | SHAP, LIME | 고객별 · 전체 설명, SHAP과 LIME 비교 (보너스 과제) |
-| 공정성 · 통계 | Fairlearn, SciPy | DI Ratio · Equalized Odds 교차 확인, ANOVA · Tukey HSD |
-| API | FastAPI, Pydantic, Uvicorn | 고객 조회 · 심사 · 설명 · 검증 결과 API |
-| 화면 | Streamlit, Plotly | 대시보드 5개 화면 |
-| 실험 관리 | MLflow | 모델 18개 기록, 최종 모델 Staging 등록 |
-| 실행 · 테스트 | Docker Compose, pytest | API · 대시보드 · MLflow 한 번에 실행, 단위 테스트 |
+<table>
+<tr><th nowrap>분류</th><th>기술</th><th>쓰임</th></tr>
+<tr><td nowrap>언어</td><td>Python 3.12</td><td>전체</td></tr>
+<tr><td nowrap>데이터 · 모델</td><td>pandas, NumPy, scikit-learn, XGBoost, LightGBM, imbalanced-learn</td><td>전처리, 18개 모델 학습 · 교차검증, SMOTE</td></tr>
+<tr><td nowrap>설명 (XAI)</td><td>SHAP, LIME</td><td>고객별 · 전체 설명, SHAP과 LIME 비교 (보너스 과제)</td></tr>
+<tr><td nowrap>공정성 · 통계</td><td>Fairlearn, SciPy</td><td>DI Ratio · Equalized Odds 교차 확인, ANOVA · Tukey HSD</td></tr>
+<tr><td nowrap>API</td><td>FastAPI, Pydantic, Uvicorn</td><td>고객 조회 · 심사 · 설명 · 검증 결과 API</td></tr>
+<tr><td nowrap>화면</td><td>Streamlit, Plotly</td><td>대시보드 5개 화면</td></tr>
+<tr><td nowrap>실험 관리</td><td>MLflow</td><td>모델 18개 기록, 최종 모델 Staging 등록</td></tr>
+<tr><td nowrap>실행 · 테스트</td><td>Docker Compose, pytest</td><td>API · 대시보드 · MLflow 한 번에 실행, 단위 테스트</td></tr>
+</table>
 
 정확한 버전은 [`requirements.txt`](requirements.txt)에 있습니다.
 
@@ -231,12 +234,13 @@ pytest
 
 ## 6. 팀원별 역할
 
-| 이름 | 역할 | 맡은 일 |
-| --- | --- | --- |
-| 이윤아 | 팀장 · 프론트엔드 | 화면 설계, Streamlit 대시보드 5개 화면, 보너스 과제 결과 화면(승인 조건 · 데이터 변화 · 비교 실험 · Two-way ANOVA), GitHub 저장소 · Docker 초기 구성 |
-| 이재희 | 데이터 · 모델 | 데이터 로드, 대안 데이터 시뮬레이터, 전처리 · 분할(`main_step1`), 모델 18개 학습 · 5-Fold 교차검증 · 최종 모델 선택(`main_step2`) |
-| 이하늘 | 백엔드 · 인프라 | API · DB 설계, FastAPI · Pydantic 스키마, 심사 이력 · 데이터 변화 API, 신용 점수 산식, Docker Compose, 팀 MLflow 서버 |
-| 남궁명진 | 모델 분석 · XAI · 공정성 | 성능 평가, SHAP 해석 · 거절 사유, 공정성 · 편향 완화, ANOVA(`main_step3~6`), 보너스 과제 5종(`main_bonus_*`), 승인 조건 API, 실험 리포트 |
+<table>
+<tr><th nowrap>이름</th><th nowrap>역할</th><th>맡은 일</th></tr>
+<tr><td nowrap>이윤아</td><td nowrap>팀장 · 프론트엔드</td><td>화면 설계, Streamlit 대시보드 5개 화면, 보너스 과제 결과 화면(승인 조건 · 데이터 변화 · 비교 실험 · Two-way ANOVA), GitHub 저장소 · Docker 초기 구성</td></tr>
+<tr><td nowrap>이재희</td><td nowrap>데이터 · 모델</td><td>데이터 로드, 대안 데이터 시뮬레이터, 전처리 · 분할(<code>main_step1</code>), 모델 18개 학습 · 5-Fold 교차검증 · 최종 모델 선택(<code>main_step2</code>)</td></tr>
+<tr><td nowrap>이하늘</td><td nowrap>백엔드 · 인프라</td><td>API · DB 설계, FastAPI · Pydantic 스키마, 심사 이력 · 데이터 변화 API, 신용 점수 산식, Docker Compose, 팀 MLflow 서버</td></tr>
+<tr><td nowrap>남궁명진</td><td nowrap>모델 분석 · XAI · 공정성</td><td>성능 평가, SHAP 해석 · 거절 사유, 공정성 · 편향 완화, ANOVA(<code>main_step3~6</code>), 보너스 과제 5종(<code>main_bonus_*</code>), 승인 조건 API, 실험 리포트</td></tr>
+</table>
 
 통합 테스트 · 버그 수정, 문서, 발표는 모두 함께 했습니다.
 
