@@ -117,14 +117,14 @@ AI로 심사할 때는 두 가지도 지켜야 합니다.
 
 <table>
 <tr><th nowrap>분류</th><th>기술</th><th>쓰임</th></tr>
-<tr><td nowrap>언어</td><td>Python 3.12</td><td>전체</td></tr>
-<tr><td nowrap>데이터 · 모델</td><td>pandas, NumPy, scikit-learn, XGBoost, LightGBM, imbalanced-learn</td><td>전처리, 18개 모델 학습 · 교차검증, SMOTE</td></tr>
-<tr><td nowrap>설명 (XAI)</td><td>SHAP, LIME</td><td>고객별 · 전체 설명, SHAP과 LIME 비교 (보너스 과제)</td></tr>
-<tr><td nowrap>공정성 · 통계</td><td>Fairlearn, SciPy</td><td>DI Ratio · Equalized Odds 교차 확인, ANOVA · Tukey HSD</td></tr>
-<tr><td nowrap>API</td><td>FastAPI, Pydantic, Uvicorn</td><td>고객 조회 · 심사 · 설명 · 검증 결과 API</td></tr>
-<tr><td nowrap>화면</td><td>Streamlit, Plotly</td><td>대시보드 5개 화면</td></tr>
-<tr><td nowrap>실험 관리</td><td>MLflow</td><td>모델 18개 기록, 최종 모델 Staging 등록</td></tr>
-<tr><td nowrap>실행 · 테스트</td><td>Docker Compose, pytest</td><td>API · 대시보드 · MLflow 한 번에 실행, 단위 테스트</td></tr>
+<tr><td nowrap>언어</td><td><img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12"></td><td>전체</td></tr>
+<tr><td nowrap>데이터 · 모델</td><td><img src="https://img.shields.io/badge/pandas-150458?logo=pandas&logoColor=white" alt="pandas"> <img src="https://img.shields.io/badge/NumPy-013243?logo=numpy&logoColor=white" alt="NumPy"> <img src="https://img.shields.io/badge/scikit--learn-F7931E?logo=scikitlearn&logoColor=white" alt="scikit-learn"> <img src="https://img.shields.io/badge/XGBoost-189FDD" alt="XGBoost"> <img src="https://img.shields.io/badge/LightGBM-9ACD32" alt="LightGBM"> <img src="https://img.shields.io/badge/imbalanced--learn-5A6C7D" alt="imbalanced-learn"></td><td>전처리, 18개 모델 학습 · 교차검증, SMOTE</td></tr>
+<tr><td nowrap>설명 (XAI)</td><td><img src="https://img.shields.io/badge/SHAP-FF4B4B" alt="SHAP"> <img src="https://img.shields.io/badge/LIME-7CB342" alt="LIME"></td><td>고객별 · 전체 설명, SHAP과 LIME 비교 (보너스 과제)</td></tr>
+<tr><td nowrap>공정성 · 통계</td><td><img src="https://img.shields.io/badge/Fairlearn-4B8BBE" alt="Fairlearn"> <img src="https://img.shields.io/badge/SciPy-8CAAE6?logo=scipy&logoColor=white" alt="SciPy"></td><td>DI Ratio · Equalized Odds 교차 확인, ANOVA · Tukey HSD</td></tr>
+<tr><td nowrap>API</td><td><img src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI"> <img src="https://img.shields.io/badge/Pydantic-E92063?logo=pydantic&logoColor=white" alt="Pydantic"> <img src="https://img.shields.io/badge/Uvicorn-2F3E46" alt="Uvicorn"></td><td>고객 조회 · 심사 · 설명 · 검증 결과 API</td></tr>
+<tr><td nowrap>화면</td><td><img src="https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white" alt="Streamlit"> <img src="https://img.shields.io/badge/Plotly-3F4F75?logo=plotly&logoColor=white" alt="Plotly"></td><td>대시보드 5개 화면</td></tr>
+<tr><td nowrap>실험 관리</td><td><img src="https://img.shields.io/badge/MLflow-0194E2?logo=mlflow&logoColor=white" alt="MLflow"></td><td>모델 18개 기록, 최종 모델 Staging 등록</td></tr>
+<tr><td nowrap>실행 · 테스트</td><td><img src="https://img.shields.io/badge/Docker_Compose-2496ED?logo=docker&logoColor=white" alt="Docker Compose"> <img src="https://img.shields.io/badge/pytest-0A9EDC?logo=pytest&logoColor=white" alt="pytest"></td><td>API · 대시보드 · MLflow 한 번에 실행, 단위 테스트</td></tr>
 </table>
 
 정확한 버전은 [`requirements.txt`](requirements.txt)에 있습니다.
