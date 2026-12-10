@@ -149,7 +149,7 @@ def _gauge(score, grade, approval_score):
             f'alt="신용 점수 {score}점 ({low}~{high}점)">')
 
 
-def _decision_html(result, explain):
+def _decision_html(result):
     """위 두 칸: 왼쪽 계기판 + 판정 · 신용 점수 · 승인 기준과의 차이 · 리스크 등급, 오른쪽 연체 확률."""
     approved = result["approval_status"] == "APPROVED"
     tone = "ok" if approved else "fail"
@@ -168,14 +168,6 @@ def _decision_html(result, explain):
     grade_line = (f'<p>리스크 등급 <b class="{RISK_TONE[risk]}">{escape(grade)} ({RISK_LABELS[risk]})</b>'
                   + (f" · {span[0]}~{span[1]}점" if span else "") + "</p>")
 
-    avg = ""
-    base = explain.get("base_value")
-    if base is not None:
-        avg = f"평균 고객 {100 / (1 + math.exp(-base)):.0f}%"
-    threshold = result.get("approval_threshold")
-    if threshold is not None:
-        avg += (" · " if avg else "") + f"승인 기준 {threshold * 100:.0f}% 미만"
-    count = round(prob * 100)
     return f"""
     <div class="scr-top">
       <section class="scr-card scr-judge">
@@ -190,8 +182,6 @@ def _decision_html(result, explain):
       <section class="scr-card scr-prob">
         <span class="scr-label">연체 확률</span>
         <strong class="scr-prob-big {'' if approved else 'fail'}">{prob * 100:.1f}%</strong>
-        <p class="scr-prob-avg">{avg}</p>
-        <p>비슷한 고객 100명 중 약 {count}명이 2년 안에 연체할 수준이에요</p>
       </section>
     </div>"""
 
@@ -264,7 +254,7 @@ def _result_view():
                       disabled=connection.is_down())
             st.button("상담 마치기", key="scr-end", on_click=CF.end_consult)
 
-    st.html(_info_html(profile, result) + _decision_html(result, explain))
+    st.html(_info_html(profile, result) + _decision_html(result))
 
     # 거절: 거절 사유 3가지 (과제 노션 최소 3가지). 승인: 승인에 도움이 된 정보 3가지 (빈 화면이 되지 않게)
     if explain_error is not None:
