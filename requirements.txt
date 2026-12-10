@@ -1,17 +1,42 @@
-scikit-learn
-xgboost
-lightgbm
-imbalanced-learn
-shap>=0.42.0
-fairlearn
-mlflow>=2.0.0
-fastapi
-uvicorn
-streamlit
-requests
-plotly
-pandas
-numpy
-pytest
-python-dotenv
-ucimlrepo
+# Python 3.12 (Dockerfile) 기준으로 고정. scikit-learn 1.9.1 = 최종 모델 학습 버전 (1.9 는 Python 3.11+ 필요)
+
+# Core Data Science
+pandas==2.3.3
+numpy==2.5.5
+scipy==1.18.1
+
+# Machine Learning
+scikit-learn==1.9.1
+xgboost==3.4.1
+lightgbm==4.7.0
+imbalanced-learn==0.14.2
+
+# XAI & Explainability
+shap==0.54.1
+lime==0.2.0.1  # 보너스 1: LIME 비교
+scikit-image==0.26.0  # lime 이 버전 제한 없이 끌어와서 함께 고정
+
+# Fairness
+fairlearn==0.15.0
+
+# Experiment Tracking
+mlflow==2.22.0
+
+# API & Dashboard
+fastapi==0.163.1
+uvicorn==0.54.0
+pydantic==2.14.3
+streamlit==1.67.0
+
+# Testing
+pytest==9.2.0
+pytest-cov==7.1.0
+httpx==0.28.1  # FastAPI TestClient
+
+# Utilities
+joblib==1.6.0
+python-dotenv==1.2.4
+requests==2.34.2
+plotly==7.1.0
+ucimlrepo==0.0.7
+markdown-it-py==3.0.0  # scripts/build_report.py: 실험 리포트 마크다운 → PDF (이슈 #192)

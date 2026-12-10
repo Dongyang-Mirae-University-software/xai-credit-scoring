@@ -1,0 +1,516 @@
+{
+  "training_runs": {
+    "version": "1.0",
+    "data_params": {
+      "thin_filer_ratio": null,
+      "bias_ratio": 0,
+      "random_seed": 42
+    },
+    "runs": {
+      "logistic_regression_class_weight_financial_only": {
+        "data_type": "financial_only",
+        "algorithm": "LogisticRegression",
+        "method": "class_weight='balanced'",
+        "cv_test_mean": {
+          "cv_test_roc_auc_mean": 0.7900665390595291,
+          "cv_test_precision_mean": 0.17675272025187072,
+          "cv_test_recall_mean": 0.6483309067058176,
+          "cv_test_f1_mean": 0.27775519178884595,
+          "cv_test_ks_mean": 0.43554109571200117
+        }
+      },
+      "logistic_regression_smote_financial_only": {
+        "data_type": "financial_only",
+        "algorithm": "LogisticRegression",
+        "method": "SMOTE",
+        "cv_test_mean": {
+          "cv_test_roc_auc_mean": 0.7807428436416518,
+          "cv_test_precision_mean": 0.16230429173644284,
+          "cv_test_recall_mean": 0.6514663328277014,
+          "cv_test_f1_mean": 0.2598475545627683,
+          "cv_test_ks_mean": 0.4172520006532915
+        }
+      },
+      "xgboost_scale_pos_weight_financial_only": {
+        "data_type": "financial_only",
+        "algorithm": "XGBoost",
+        "method": "scale_pos_weight",
+        "cv_test_mean": {
+          "cv_test_roc_auc_mean": 0.8588477128057381,
+          "cv_test_precision_mean": 0.2222277794094321,
+          "cv_test_recall_mean": 0.7457969593037306,
+          "cv_test_f1_mean": 0.34241362057359165,
+          "cv_test_ks_mean": 0.5644197068941716
+        }
+      },
+      "xgboost_smote_financial_only": {
+        "data_type": "financial_only",
+        "algorithm": "XGBoost",
+        "method": "SMOTE",
+        "cv_test_mean": {
+          "cv_test_roc_auc_mean": 0.8362309132727699,
+          "cv_test_precision_mean": 0.3417131082670891,
+          "cv_test_recall_mean": 0.4281854308939127,
+          "cv_test_f1_mean": 0.3800615725503397,
+          "cv_test_ks_mean": 0.5218719281587558
+        }
+      },
+      "lightgbm_is_unbalance_financial_only": {
+        "data_type": "financial_only",
+        "algorithm": "LightGBM",
+        "method": "is_unbalance=True",
+        "cv_test_mean": {
+          "cv_test_roc_auc_mean": 0.8621438155389933,
+          "cv_test_precision_mean": 0.21929000597506984,
+          "cv_test_recall_mean": 0.7583365316080926,
+          "cv_test_f1_mean": 0.34019857671451526,
+          "cv_test_ks_mean": 0.5700796514576789
+        }
+      },
+      "lightgbm_smote_financial_only": {
+        "data_type": "financial_only",
+        "algorithm": "LightGBM",
+        "method": "SMOTE",
+        "cv_test_mean": {
+          "cv_test_roc_auc_mean": 0.8379061022218808,
+          "cv_test_precision_mean": 0.35342259405361476,
+          "cv_test_recall_mean": 0.4357370144968149,
+          "cv_test_f1_mean": 0.39018564372718434,
+          "cv_test_ks_mean": 0.5250473805315139
+        }
+      },
+      "logistic_regression_class_weight_alternative_only": {
+        "data_type": "alternative_only",
+        "algorithm": "LogisticRegression",
+        "method": "class_weight='balanced'",
+        "cv_test_mean": {
+          "cv_test_roc_auc_mean": 0.8422971326240372,
+          "cv_test_precision_mean": 0.19020259221558045,
+          "cv_test_recall_mean": 0.7418082537825944,
+          "cv_test_f1_mean": 0.30276884791957587,
+          "cv_test_ks_mean": 0.5205679095624013
+        }
+      },
+      "logistic_regression_smote_alternative_only": {
+        "data_type": "alternative_only",
+        "algorithm": "LogisticRegression",
+        "method": "SMOTE",
+        "cv_test_mean": {
+          "cv_test_roc_auc_mean": 0.8422896512589784,
+          "cv_test_precision_mean": 0.1904551562941985,
+          "cv_test_recall_mean": 0.7413803956925838,
+          "cv_test_f1_mean": 0.30305427747532365,
+          "cv_test_ks_mean": 0.5205480263486659
+        }
+      },
+      "xgboost_scale_pos_weight_alternative_only": {
+        "data_type": "alternative_only",
+        "algorithm": "XGBoost",
+        "method": "scale_pos_weight",
+        "cv_test_mean": {
+          "cv_test_roc_auc_mean": 0.8356438326160747,
+          "cv_test_precision_mean": 0.19672065592869675,
+          "cv_test_recall_mean": 0.7147341979843762,
+          "cv_test_f1_mean": 0.3084722114473969,
+          "cv_test_ks_mean": 0.5083625733264148
+        }
+      },
+      "xgboost_smote_alternative_only": {
+        "data_type": "alternative_only",
+        "algorithm": "XGBoost",
+        "method": "SMOTE",
+        "cv_test_mean": {
+          "cv_test_roc_auc_mean": 0.8352131892174388,
+          "cv_test_precision_mean": 0.19631327964409687,
+          "cv_test_recall_mean": 0.7164437012263101,
+          "cv_test_f1_mean": 0.3081546614144416,
+          "cv_test_ks_mean": 0.5098061504216813
+        }
+      },
+      "lightgbm_is_unbalance_alternative_only": {
+        "data_type": "alternative_only",
+        "algorithm": "LightGBM",
+        "method": "is_unbalance=True",
+        "cv_test_mean": {
+          "cv_test_roc_auc_mean": 0.8364671702573071,
+          "cv_test_precision_mean": 0.19724554928053878,
+          "cv_test_recall_mean": 0.7165871666940804,
+          "cv_test_f1_mean": 0.3093161250351175,
+          "cv_test_ks_mean": 0.512676739058157
+        }
+      },
+      "lightgbm_smote_alternative_only": {
+        "data_type": "alternative_only",
+        "algorithm": "LightGBM",
+        "method": "SMOTE",
+        "cv_test_mean": {
+          "cv_test_roc_auc_mean": 0.8357820370564024,
+          "cv_test_precision_mean": 0.19546455484384884,
+          "cv_test_recall_mean": 0.717441258353589,
+          "cv_test_f1_mean": 0.3071766456513334,
+          "cv_test_ks_mean": 0.5113238960520602
+        }
+      },
+      "logistic_regression_class_weight_integrated": {
+        "data_type": "integrated",
+        "algorithm": "LogisticRegression",
+        "method": "class_weight='balanced'",
+        "cv_test_mean": {
+          "cv_test_roc_auc_mean": 0.8548102315785705,
+          "cv_test_precision_mean": 0.19877295332287975,
+          "cv_test_recall_mean": 0.7621840053771629,
+          "cv_test_f1_mean": 0.3153083622010199,
+          "cv_test_ks_mean": 0.5455408637636611
+        }
+      },
+      "logistic_regression_smote_integrated": {
+        "data_type": "integrated",
+        "algorithm": "LogisticRegression",
+        "method": "SMOTE",
+        "cv_test_mean": {
+          "cv_test_roc_auc_mean": 0.8542344660251683,
+          "cv_test_precision_mean": 0.19903222537021353,
+          "cv_test_recall_mean": 0.7596199028130604,
+          "cv_test_f1_mean": 0.31541437676276846,
+          "cv_test_ks_mean": 0.5457236199449916
+        }
+      },
+      "xgboost_scale_pos_weight_integrated": {
+        "data_type": "integrated",
+        "algorithm": "XGBoost",
+        "method": "scale_pos_weight",
+        "cv_test_mean": {
+          "cv_test_roc_auc_mean": 0.8880477294000115,
+          "cv_test_precision_mean": 0.2616275118558937,
+          "cv_test_recall_mean": 0.767312210505368,
+          "cv_test_f1_mean": 0.39018997925347043,
+          "cv_test_ks_mean": 0.619693509948644
+        }
+      },
+      "xgboost_smote_integrated": {
+        "data_type": "integrated",
+        "algorithm": "XGBoost",
+        "method": "SMOTE",
+        "cv_test_mean": {
+          "cv_test_roc_auc_mean": 0.8762072455694119,
+          "cv_test_precision_mean": 0.5006458390440318,
+          "cv_test_recall_mean": 0.4217730423004835,
+          "cv_test_f1_mean": 0.45777598854118723,
+          "cv_test_ks_mean": 0.5905386991400595
+        }
+      },
+      "lightgbm_is_unbalance_integrated": {
+        "data_type": "integrated",
+        "algorithm": "LightGBM",
+        "method": "is_unbalance=True",
+        "cv_test_mean": {
+          "cv_test_roc_auc_mean": 0.8904115950189396,
+          "cv_test_precision_mean": 0.2561542722128087,
+          "cv_test_recall_mean": 0.7797105510576644,
+          "cv_test_f1_mean": 0.3856051673184231,
+          "cv_test_ks_mean": 0.6238394090130515
+        }
+      },
+      "lightgbm_smote_integrated": {
+        "data_type": "integrated",
+        "algorithm": "LightGBM",
+        "method": "SMOTE",
+        "cv_test_mean": {
+          "cv_test_roc_auc_mean": 0.8766505171241519,
+          "cv_test_precision_mean": 0.5118822844475869,
+          "cv_test_recall_mean": 0.42049038182324,
+          "cv_test_f1_mean": 0.46158767210267726,
+          "cv_test_ks_mean": 0.5885224045470343
+        }
+      }
+    }
+  },
+  "selection": {
+    "selected_model": "integrated/LightGBM/is_unbalance",
+    "selection_metric": "val_auc",
+    "val_auc": 0.8972135934960257,
+    "test_auc": 0.8894458556949043,
+    "test_ks": 0.6128883971820367,
+    "val_table": [
+      {
+        "data_type": "financial_only",
+        "algorithm": "LogisticRegression",
+        "method": "class_weight",
+        "val_auc": 0.8034778755983916,
+        "val_ks": 0.4626418203264654
+      },
+      {
+        "data_type": "financial_only",
+        "algorithm": "LogisticRegression",
+        "method": "smote",
+        "val_auc": 0.7937429286176091,
+        "val_ks": 0.4421082739164096
+      },
+      {
+        "data_type": "financial_only",
+        "algorithm": "XGBoost",
+        "method": "scale_pos_weight",
+        "val_auc": 0.8677442644850286,
+        "val_ks": 0.5829705911561675
+      },
+      {
+        "data_type": "financial_only",
+        "algorithm": "XGBoost",
+        "method": "smote",
+        "val_auc": 0.8458729030960304,
+        "val_ks": 0.5448278142138523
+      },
+      {
+        "data_type": "financial_only",
+        "algorithm": "LightGBM",
+        "method": "is_unbalance",
+        "val_auc": 0.870041418730214,
+        "val_ks": 0.5940353887062582
+      },
+      {
+        "data_type": "financial_only",
+        "algorithm": "LightGBM",
+        "method": "smote",
+        "val_auc": 0.8469809693994398,
+        "val_ks": 0.5469995804672015
+      },
+      {
+        "data_type": "alternative_only",
+        "algorithm": "LogisticRegression",
+        "method": "class_weight",
+        "val_auc": 0.846388357154149,
+        "val_ks": 0.5352294814007126
+      },
+      {
+        "data_type": "alternative_only",
+        "algorithm": "LogisticRegression",
+        "method": "smote",
+        "val_auc": 0.8463749300778669,
+        "val_ks": 0.5348389561537558
+      },
+      {
+        "data_type": "alternative_only",
+        "algorithm": "XGBoost",
+        "method": "scale_pos_weight",
+        "val_auc": 0.8411348235530172,
+        "val_ks": 0.5296207636307625
+      },
+      {
+        "data_type": "alternative_only",
+        "algorithm": "XGBoost",
+        "method": "smote",
+        "val_auc": 0.8406446402658257,
+        "val_ks": 0.5259647987661278
+      },
+      {
+        "data_type": "alternative_only",
+        "algorithm": "LightGBM",
+        "method": "is_unbalance",
+        "val_auc": 0.8426672994704159,
+        "val_ks": 0.5306856827845627
+      },
+      {
+        "data_type": "alternative_only",
+        "algorithm": "LightGBM",
+        "method": "smote",
+        "val_auc": 0.8407042704182762,
+        "val_ks": 0.529935413229673
+      },
+      {
+        "data_type": "integrated",
+        "algorithm": "LogisticRegression",
+        "method": "class_weight",
+        "val_auc": 0.8591514265128515,
+        "val_ks": 0.5605296398908809
+      },
+      {
+        "data_type": "integrated",
+        "algorithm": "LogisticRegression",
+        "method": "smote",
+        "val_auc": 0.8587440857529094,
+        "val_ks": 0.5590321408738442
+      },
+      {
+        "data_type": "integrated",
+        "algorithm": "XGBoost",
+        "method": "scale_pos_weight",
+        "val_auc": 0.8970390256705432,
+        "val_ks": 0.6328792870374499
+      },
+      {
+        "data_type": "integrated",
+        "algorithm": "XGBoost",
+        "method": "smote",
+        "val_auc": 0.8808867754192288,
+        "val_ks": 0.598996060039805
+      },
+      {
+        "data_type": "integrated",
+        "algorithm": "LightGBM",
+        "method": "is_unbalance",
+        "val_auc": 0.8972135934960257,
+        "val_ks": 0.6371506173414996
+      },
+      {
+        "data_type": "integrated",
+        "algorithm": "LightGBM",
+        "method": "smote",
+        "val_auc": 0.882138169428422,
+        "val_ks": 0.59508472738475
+      }
+    ],
+    "psi": {
+      "score_psi": 0.0003670766410333529,
+      "feature_psi": {
+        "per_feature": {
+          "RevolvingUtilizationOfUnsecuredLines": 0.000582576923845011,
+          "age": 0.000497050512854726,
+          "NumberOfTime30-59DaysPastDueNotWorse": 1.131193403717431e-05,
+          "DebtRatio": 0.0006155563145797656,
+          "MonthlyIncome": 0.00036811785586053517,
+          "NumberOfOpenCreditLinesAndLoans": 0.0007085208336351976,
+          "NumberOfTimes90DaysLate": 0.0,
+          "NumberRealEstateLoansOrLines": 1.6968461368610113e-05,
+          "NumberOfTime60-89DaysPastDueNotWorse": 0.0,
+          "NumberOfDependents": 3.401566946522518e-05,
+          "telecom_payment_rate": 0.0009036610286984502,
+          "utility_payment_rate": 0.0003183960818307756,
+          "spending_consistency": 0.00020841165571543503,
+          "regular_payment_count": 8.39587428643655e-05,
+          "app_login_frequency": 0.00011865351652294853
+        },
+        "max": 0.0009036610286984502,
+        "max_feature": "telecom_payment_rate",
+        "pass": true
+      },
+      "pass": true,
+      "feature_csi": {
+        "per_feature": {
+          "RevolvingUtilizationOfUnsecuredLines": {
+            "csi": 0.0005869934068748322,
+            "grade": "안정",
+            "binning": "quantile"
+          },
+          "age": {
+            "csi": 0.00045658140990882114,
+            "grade": "안정",
+            "binning": "quantile"
+          },
+          "NumberOfTime30-59DaysPastDueNotWorse": {
+            "csi": 2.870240613172044e-05,
+            "grade": "안정",
+            "binning": "quantile"
+          },
+          "DebtRatio": {
+            "csi": 0.0006159393752719241,
+            "grade": "안정",
+            "binning": "quantile"
+          },
+          "MonthlyIncome": {
+            "csi": 0.00038124910086163345,
+            "grade": "안정",
+            "binning": "quantile"
+          },
+          "NumberOfOpenCreditLinesAndLoans": {
+            "csi": 0.0010069545462095084,
+            "grade": "안정",
+            "binning": "quantile"
+          },
+          "NumberOfTimes90DaysLate": {
+            "csi": 8.980950368852126e-05,
+            "grade": "안정",
+            "binning": "quantile"
+          },
+          "NumberRealEstateLoansOrLines": {
+            "csi": 1.697259959457039e-05,
+            "grade": "안정",
+            "binning": "quantile"
+          },
+          "NumberOfTime60-89DaysPastDueNotWorse": {
+            "csi": 0.00015043005627201847,
+            "grade": "안정",
+            "binning": "quantile"
+          },
+          "NumberOfDependents": {
+            "csi": 0.00016007299911389544,
+            "grade": "안정",
+            "binning": "quantile"
+          },
+          "telecom_payment_rate": {
+            "csi": 0.0009027783556832502,
+            "grade": "안정",
+            "binning": "quantile"
+          },
+          "utility_payment_rate": {
+            "csi": 0.0003166559766925573,
+            "grade": "안정",
+            "binning": "quantile"
+          },
+          "spending_consistency": {
+            "csi": 0.00021056725887022202,
+            "grade": "안정",
+            "binning": "quantile"
+          },
+          "regular_payment_count": {
+            "csi": 0.0003975367912541123,
+            "grade": "안정",
+            "binning": "discrete"
+          },
+          "app_login_frequency": {
+            "csi": 0.00018035780586358858,
+            "grade": "안정",
+            "binning": "discrete"
+          }
+        },
+        "max": 0.0010069545462095084,
+        "max_feature": "NumberOfOpenCreditLinesAndLoans",
+        "grade_counts": {
+          "안정": 15,
+          "주의": 0,
+          "경고": 0
+        },
+        "flagged": [],
+        "thresholds": {
+          "stable": 0.1,
+          "caution": 0.25
+        }
+      }
+    },
+    "thin_filer_uplift": {
+      "n_thin_filer": 625,
+      "n_thin_filer_default": 42,
+      "auc_without_alt": 0.8144449889732909,
+      "auc_with_alt": 0.8154455607285795,
+      "uplift": 0.0010005717552886706,
+      "ci_low": -0.050928479499907975,
+      "ci_high": 0.05346095221016767,
+      "ci_level": 0.95,
+      "n_bootstrap": 1000,
+      "target": 0.03,
+      "pass": false,
+      "model_without_alt": "financial_only/LightGBM/is_unbalance",
+      "model_with_alt": "integrated/LightGBM/is_unbalance"
+    },
+    "thin_filer_uplift_cv": {
+      "n_thin_filer": 3485,
+      "n_thin_filer_default": 253,
+      "auc_without_alt": 0.749035093726764,
+      "auc_with_alt": 0.8151116062693226,
+      "uplift": 0.06607651254255853,
+      "ci_low": 0.04168112035626392,
+      "ci_high": 0.08876742737384458,
+      "ci_level": 0.95,
+      "n_bootstrap": 1000,
+      "target": 0.03,
+      "pass": true,
+      "model_without_alt": "financial_only/LightGBM/is_unbalance",
+      "model_with_alt": "integrated/LightGBM/is_unbalance",
+      "method": "5-fold out-of-fold (Train+Val, Test 미사용)"
+    }
+  },
+  "preprocess_fit": "train_only",
+  "preprocess_stats": {
+    "MonthlyIncome_median": 5382.0,
+    "NumberOfDependents_median": 0.0
+  }
+}

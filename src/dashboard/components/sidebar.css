@@ -1,0 +1,124 @@
+/* 사이드바 240px: 접기·크기 조절 끔. 위쪽은 헤더(64px) 아래에서 시작 */
+section[data-testid="stSidebar"] {
+  background: #FFFFFF;
+  border-right: 1px solid var(--border);
+  width: var(--sb-w) !important;
+  min-width: var(--sb-w) !important;
+  max-width: var(--sb-w) !important;
+  transform: none !important;
+  font-family: var(--font);
+}
+section[data-testid="stSidebar"] > div:not([data-testid]),
+[data-testid="stSidebarHeader"],
+[data-testid="stSidebarCollapseButton"],
+[data-testid="stExpandSidebarButton"],
+[data-testid="stSidebarCollapsedControl"] {
+  display: none !important;
+}
+section[data-testid="stSidebar"] [data-testid="stSidebarContent"] { padding: 0; scrollbar-gutter: auto; }
+section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
+  padding: calc(var(--hdr-h) + 24px) 14px 210px;
+}
+section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"] { gap: 24px; }
+section[data-testid="stSidebar"] [class*="st-key-nav-group-"] { gap: 4px; }
+
+.sb-group { display: block; padding: 0 12px 6px; font-size: 12px; font-weight: 700; color: var(--ink-3); }
+
+/* 메뉴 링크 */
+section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"],
+section[data-testid="stSidebar"] .st-key-nav-start button {
+  display: flex; align-items: center; gap: 12px;
+  height: 44px; padding: 0 12px; margin: 0;
+  border-radius: 8px; background: transparent;
+  color: var(--ink-2); text-decoration: none;
+}
+section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"]:hover,
+section[data-testid="stSidebar"] .st-key-nav-start button:hover { background: var(--page); }
+/* '고객 심사' 버튼: page_link 와 같은 모양 (왼쪽 정렬, 테두리 없음) */
+section[data-testid="stSidebar"] .st-key-nav-start button {
+  width: 100%; min-height: 44px; justify-content: flex-start; border: 0; box-shadow: none;
+}
+section[data-testid="stSidebar"] .st-key-nav-start button:focus:not(:focus-visible) { box-shadow: none; }
+/* 버튼 안쪽 요소도 왼쪽으로 (안 그러면 글자가 가운데로 가서 다른 메뉴와 시작점이 어긋난다, #181) */
+section[data-testid="stSidebar"] .st-key-nav-start button > div { justify-content: flex-start; width: 100%; }
+section[data-testid="stSidebar"] .st-key-nav-start button p { text-align: left; }
+section[data-testid="stSidebar"] .st-key-nav-start button p,
+section[data-testid="stSidebar"] .st-key-nav-start button div {
+  color: inherit !important; font-size: 15px; font-weight: 400; line-height: 1.4;
+}
+section[data-testid="stSidebar"] [class*="-active"] .st-key-nav-start button { background: var(--accent-bg); color: var(--accent); }
+section[data-testid="stSidebar"] [class*="-active"] .st-key-nav-start button p { font-weight: 700; }
+section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"] p,
+section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"] span {
+  color: inherit !important; font-size: 15px; font-weight: 400; line-height: 1.4;
+}
+section[data-testid="stSidebar"] [class*="-active"] a[data-testid="stPageLink-NavLink"] {
+  background: var(--accent-bg); color: var(--accent);
+}
+section[data-testid="stSidebar"] [class*="-active"] a[data-testid="stPageLink-NavLink"] p,
+section[data-testid="stSidebar"] [class*="-active"] a[data-testid="stPageLink-NavLink"] span { font-weight: 700; }
+
+/* 하단 시스템 상태: 사이드바 바닥에 고정 */
+section[data-testid="stSidebar"] .stElementContainer:has(.sb-status),
+section[data-testid="stSidebar"] [data-testid="stElementContainer"]:has(.sb-status) { position: static; }
+.sb-status {
+  position: absolute; left: 14px; right: 14px; bottom: 24px;
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 16px; border-radius: 10px; background: var(--page);
+  font-size: 13px; color: var(--ink-2);
+}
+.sb-status-head { font-size: 12px; font-weight: 700; color: var(--ink-3); }
+.sb-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.sb-row > :first-child, .sb-state { flex: none; white-space: nowrap; }
+/* 모델 버전은 길어도 자르지 않고 줄을 바꿔 다 보여 준다 (밑줄 이름이라 아무 곳에서나 줄바꿈) */
+.sb-row b { min-width: 0; text-align: right; overflow-wrap: anywhere; font-weight: 700; color: var(--ink); }
+.sb-state { display: inline-flex; align-items: center; gap: 6px; color: var(--ok-text); font-weight: 700; }
+.sb-state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.sb-state.fail { color: var(--fail-text); }
+.sb-state.fail::before { background: var(--fail); }
+.sb-state.wait { color: #163A9E; }
+.sb-state.wait::before { background: var(--accent); }
+.sb-row b.muted { color: var(--ink-3); }
+/* 모델: 'LightGBM v1.0' 굵게 + 아래 작은 설명 (전체 이름은 마우스를 올리면, #213) */
+.sb-model { display: flex; flex-direction: column; align-items: flex-end; min-width: 0; text-align: right; }
+.sb-sub { margin-top: 2px; font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+
+/* 헤더(고정 배치) 조각은 사이드바 흐름에서 빼서 메뉴 위에 간격이 생기지 않게 */
+section[data-testid="stSidebar"] .stElementContainer:has(.hdr),
+section[data-testid="stSidebar"] .stElementContainer.st-key-hdr-home { position: absolute; }
+/* page_link 의 기본 위아래 음수 여백·높이 제거 → 메뉴 한 칸 44px, 칸 사이 4px */
+section[data-testid="stSidebar"] .stElementContainer:has(> .stPageLink),
+section[data-testid="stSidebar"] .stPageLink { margin: 0 !important; height: 44px; }
+section[data-testid="stSidebar"] .stElementContainer.st-key-nav-start { margin: 0 !important; height: 44px; }
+section[data-testid="stSidebar"] [class*="st-key-nav-"]:not([class*="st-key-nav-group"]) { gap: 0; }
+
+/* ========== 토스식: 흰 바탕 · 경계선 거의 없이, 메뉴는 둥근 칸 · 고른 칸은 회색 바탕 + 진한 굵은 글씨 + 파란 아이콘 ========== */
+section[data-testid="stSidebar"] {
+  --ink: #191F28; --ink-2: #4E5968; --ink-3: #8B95A1; --page: #F2F4F6; --border: #F2F4F6;
+  --accent: #3182F6; --accent-bg: #E8F3FF;
+  --ok: #03A94D; --ok-text: #038740; --fail: #F04452; --fail-text: #D22030;
+  border-right: 1px solid #F2F4F6;
+}
+.sb-group { padding: 0 14px 8px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
+section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"],
+section[data-testid="stSidebar"] .st-key-nav-start button {
+  height: 46px; padding: 0 14px; border-radius: 12px; color: var(--ink-2); transition: background .15s;
+}
+section[data-testid="stSidebar"] .stElementContainer:has(> .stPageLink),
+section[data-testid="stSidebar"] .stPageLink,
+section[data-testid="stSidebar"] .stElementContainer.st-key-nav-start { height: 46px; }
+section[data-testid="stSidebar"] .st-key-nav-start button { min-height: 46px; }
+section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"]:hover,
+section[data-testid="stSidebar"] .st-key-nav-start button:hover { background: #F9FAFB; }
+section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"] p,
+section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"] span,
+section[data-testid="stSidebar"] .st-key-nav-start button p,
+section[data-testid="stSidebar"] .st-key-nav-start button div { font-size: 16px; font-weight: 500; }
+/* 고른 메뉴: 회색 바탕 + 진한 굵은 글씨, 아이콘만 파랑 */
+section[data-testid="stSidebar"] [class*="-active"] a[data-testid="stPageLink-NavLink"],
+section[data-testid="stSidebar"] [class*="-active"] .st-key-nav-start button { background: #F2F4F6; color: var(--ink); }
+section[data-testid="stSidebar"] [class*="-active"] a[data-testid="stPageLink-NavLink"]::before,
+section[data-testid="stSidebar"] [class*="-active"] .st-key-nav-start button::before { background: var(--accent); }
+/* 시스템 상태: 회색 둥근 상자 */
+.sb-status { border-radius: 16px; background: #F9FAFB; padding: 16px 18px; }
+.sb-status-head { font-size: 13px; font-weight: 600; }

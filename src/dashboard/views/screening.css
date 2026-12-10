@@ -1,0 +1,119 @@
+/* 고객 심사: 결과 화면 (#213, 1920 × 1080 시안 C안). 1/3 본인 확인 ~ 3/3 전체 확인은 components/customer_form.css,
+   색 · 글자 토큰은 components/workspace.css.
+   판정은 글자로만 (카드 왼쪽 색 띠, 동그라미 ✕ / ✓ 아이콘은 쓰지 않는다). 박스 사이 간격은 모두 20px */
+
+/* =========================================================================
+   머리: 제목 / 정보 수정 · 상담 마치기
+   ========================================================================= */
+.st-key-scr-result-head { justify-content: space-between; flex-wrap: nowrap; align-items: flex-start; }
+.st-key-scr-result-head > .stElementContainer { align-self: flex-start; }
+.st-key-scr-result-actions {
+  width: auto !important; flex: 0 0 auto; flex-wrap: nowrap; justify-content: flex-end; align-items: center;
+}
+.st-key-scr-result-actions .stElementContainer { width: auto !important; }
+[data-testid="stLayoutWrapper"]:has(> .st-key-scr-result-actions) { flex: 0 0 auto; width: auto !important; margin-left: auto; }
+.st-key-scr-edit button {
+  height: 44px; min-height: 44px; padding: 0 18px; border: 1px solid var(--border); border-radius: var(--radius-ctl);
+  background: var(--card);
+}
+.st-key-scr-edit button p { font-size: 15px; font-weight: 700; color: var(--ink-2); }
+.st-key-scr-edit button:hover { background: var(--fill); }
+.st-key-scr-end button {
+  height: 44px; min-height: 44px; padding: 0 18px; border-radius: var(--radius-ctl); border: 0; background: var(--ink);
+}
+.st-key-scr-end button p { font-size: 15px; font-weight: 700; color: #FFF; }
+/* 공통 secondary 호버(연회색)가 덮으면 흰 글자가 안 보여서, 진한 배경을 조금 밝게만 */
+.st-key-scr-end button:hover { background: #333D4B; }
+
+/* 위 여백은 다른 페이지와 같게 둬서 제목이 XAI 분석 · 공정성과 같은 줄에 온다 (#218).
+   블록 사이 12px: 브라우저 한 화면(1920 × 약 850px)에 면책 문구까지 (#215) */
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"]:has(.st-key-scr-result-head) { gap: 12px; }
+
+.scr-card { background: var(--card); border-radius: var(--radius-card); padding: 16px 32px; }
+.scr-label { display: block; font-size: 13px; line-height: 1.4; color: var(--ink-3); }
+.scr-big { display: block; font-size: 40px; font-weight: 700; line-height: 1.05; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.scr-big small { margin-left: 6px; font-size: 18px; font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
+.scr-big.fail, .scr-card b.fail { color: var(--fail-text); }
+.scr-big.ok, .scr-card b.ok { color: var(--ok-text); }
+.scr-card b.mid { color: var(--mid-text); }
+
+/* =========================================================================
+   고객 정보 카드 (제목 아래 작은 한 줄 → 크게)
+   ========================================================================= */
+.scr-info { display: flex; padding: 10px 32px; margin-bottom: 12px; }
+.scr-info-cell { flex: 1; min-width: 0; padding: 0 24px; border-left: 1px solid var(--divider); }
+.scr-info-cell:first-child { padding-left: 0; border-left: 0; }
+.scr-info-cell span { display: block; font-size: 13px; color: var(--ink-3); }
+.scr-info-cell b { display: block; margin-top: 2px; font-size: 19px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scr-info-cell b.accent { color: var(--accent); }
+
+/* =========================================================================
+   위 두 칸: 계기판 · 판정 / 연체 확률 (같은 너비, 내용은 가운데로)
+   ========================================================================= */
+.scr-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.scr-judge { display: flex; align-items: center; justify-content: center; gap: 48px; }
+.scr-gauge { display: block; width: 100%; max-width: 200px; height: auto; flex: 0 1 200px; }
+.scr-judge-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.scr-verdict { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; font-size: 24px; font-weight: 700; line-height: 1.25; }
+.scr-verdict small { font-size: 14px; font-weight: 700; color: var(--ink-3); }
+.scr-verdict .scr-label { margin-right: 4px; font-weight: 400; }
+.scr-verdict.fail { color: var(--fail-text); }
+.scr-verdict.ok { color: var(--ok-text); }
+.scr-judge-text p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--ink-2); }
+.scr-judge-text .scr-big + p { margin-top: 6px; }
+
+.scr-prob { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; }
+.scr-prob-big { display: block; margin: 4px 0 2px; font-size: 50px; font-weight: 700; line-height: 1.05; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.scr-prob-big.fail { color: var(--fail-text); }
+
+/* =========================================================================
+   거절 사유 3가지 카드
+   ========================================================================= */
+.scr-sec { margin: 0 0 10px; padding: 0 4px; font-size: 20px; font-weight: 700; line-height: 1.4; color: var(--ink); }
+.scr-rcs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.scr-rc { display: flex; flex-direction: column; padding: 16px 32px; }
+.scr-rc-rank { font-size: 13px; font-weight: 700; color: var(--ink-3); }
+.scr-rc h3 { margin: 2px 0 0; padding: 0; font-size: 21px; font-weight: 700; line-height: 1.35; color: var(--ink); }
+.scr-rc > strong { display: block; margin: 0 0 8px; font-size: 30px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; color: var(--fail-text); font-variant-numeric: tabular-nums; }
+/* 승인에 도움이 된 정보: 묶음 · 이름 · 값만 (문장 · 구분선 없음) */
+.scr-rc.ok { padding: 16px 28px; }
+.scr-rc.ok h3 { font-size: 18px; }
+.scr-rc.ok > strong { margin: 4px 0 0; font-size: 28px; color: var(--ok-text); }
+.scr-rc-bars { display: flex; flex-direction: column; gap: 8px; }
+.scr-rc-bar { display: grid; grid-template-columns: 112px minmax(0, 1fr) 80px; align-items: center; gap: 12px; font-size: 13px; color: var(--ink-3); }
+.scr-rc-bar i { display: block; height: 12px; border-radius: 6px; background: var(--fill); }
+.scr-rc-bar i b { display: block; height: 12px; border-radius: 6px; }
+.scr-rc-bar.me i b { background: var(--fail-text); }
+.scr-rc-bar.avg i b { background: #B0B8C1; }
+.scr-rc-bar em { font-style: normal; font-weight: 700; text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.scr-rc p { margin: 8px 0 0; padding-top: 6px; border-top: 1px solid var(--divider); font-size: 16px; line-height: 1.55; color: var(--ink-2); word-break: keep-all; }
+.scr-rc-empty { margin: 0; font-size: 15px; color: var(--ink-3); }
+
+/* =========================================================================
+   아래 칸: 승인되려면 · 판단 근거 자세히 (카드 전체가 버튼)
+   ========================================================================= */
+.st-key-scr-next { gap: 12px; }
+.st-key-scr-next > [data-testid="stLayoutWrapper"] { flex: 1 1 0; min-width: 0; }
+.st-key-scr-go-cf, .st-key-scr-go-xai {
+  position: relative; gap: 0; padding: 10px 32px; border-radius: var(--radius-card); background: var(--card); cursor: pointer;
+  border: 1px solid var(--border);
+}
+/* 마우스를 올려도 카드가 바탕(회색)에 묻히지 않게: 흰 바탕 유지 + 테두리 · 화살표만 진하게 */
+.st-key-scr-go-cf:hover, .st-key-scr-go-xai:hover { background: var(--card); border-color: var(--input); }
+.st-key-scr-go-cf:hover .scr-act i, .st-key-scr-go-xai:hover .scr-act i { color: var(--ink-2); }
+.scr-act { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: center; }
+.scr-act b { grid-column: 1; font-size: 18px; font-weight: 700; color: var(--ink); }
+.scr-act span { grid-column: 1; margin-top: 2px; font-size: 15px; color: var(--ink-3); }
+.scr-act i { grid-column: 2; grid-row: 1 / span 2; font-style: normal; font-size: 22px; color: #B0B8C1; }
+/* 버튼은 카드 전체를 덮는 투명한 층 (글자는 위 HTML 이 보여 준다) */
+.st-key-scr-go-cf .stElementContainer:has(.stButton), .st-key-scr-go-xai .stElementContainer:has(.stButton) {
+  position: absolute; inset: 0; width: auto !important; margin: 0;
+}
+.st-key-scr-go-cf .stButton, .st-key-scr-go-xai .stButton,
+.st-key-scr-go-cf .stButton button, .st-key-scr-go-xai .stButton button { width: 100%; height: 100%; }
+.st-key-scr-go-cf .stButton button, .st-key-scr-go-xai .stButton button { opacity: 0; cursor: pointer; }
+
+@media (max-width: 1100px) {
+  .scr-top, .scr-rcs { grid-template-columns: minmax(0, 1fr); }
+  .scr-info { flex-wrap: wrap; row-gap: 12px; }
+}

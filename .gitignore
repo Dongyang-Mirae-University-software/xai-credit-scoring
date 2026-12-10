@@ -5,8 +5,45 @@ __pycache__/
 venv/
 .idea/
 .DS_Store
-data/raw/*
 data/processed/*
-!data/raw/.gitkeep
-!data/processed/.gitkeep
+mlflow.db
 mlruns/
+!data/processed/.gitkeep
+*.log
+~$*
+data/raw/*.zip
+
+# 산출물 정책 (이슈 #32, B안): 최종 모델 1개와 설명 파일만 저장소에 둔다
+data/splits/*.csv
+data/splits/metadata.json
+data/intermediate/
+models/*.joblib
+models/*.pkl
+models/val_selection_table.csv
+!models/lightgbm_is_unbalance_integrated_v1.0.joblib
+!models/preprocess_scaler_v1.0.joblib
+
+# 검증 결과 (이슈 #103, #164): API가 읽는 결과 JSON만 저장소에 둔다. 그림·나머지 산출물은 제외
+outputs/**
+!outputs/*/
+!outputs/evaluation/metrics_lightgbm_is_unbalance_integrated_v1.0.json
+# 예외: XAI 분석 탭의 SHAP Summary Plot 원본 이미지 (과제 노션 'SHAP Summary Plot 이미지', 이슈 #190)
+!outputs/evaluation/shap/
+!outputs/evaluation/shap/summary_lightgbm_is_unbalance_integrated_v1.0.png
+!outputs/evaluation/shap_summary.json
+!outputs/evaluation/reference_values.json
+!outputs/fairness/fairness.json
+!outputs/fairness/fairness_mitigation.json
+!outputs/statistics/anova.json
+!outputs/monitoring/drift_report.json
+!outputs/statistics/two_way_anova.json
+!outputs/evaluation/ab_test/
+!outputs/evaluation/ab_test/ab_test.json
+data/screenings.db
+
+# 리포트 PDF 만들 때 생기는 파일 (scripts/build_report.py, 이슈 #192): HTML 미리보기 · 인쇄 중 임시 파일
+docs/experiment_report.html
+docs/.experiment_report.print.*
+
+# 과제 원문 (이슈 #101, PR #113): 저장소에서 추적 해제. 원문은 노션에 있다
+프로젝트 주제.txt
