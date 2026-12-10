@@ -216,7 +216,7 @@ def _method(mitigation):
     # 보정 전에는 모든 집단이 같은 기준이라 막대 대신 점선 한 줄로 그린다
     chart = {"type": "colbars", "groups": groups, "attrs": heads, "lo": 0, "hi": 100,
              "line": None if thr is None else thr * 100,
-             "lineLabel": None if thr is None else f"보정 전 {thr:.0%}", "step": 50} if groups else None
+             "lineLabel": None if thr is None else f"보정 전 기준 {thr:.0%}", "step": 50} if groups else None
 
     # 카드에는 그래프만 둔다. 보정 전 기준은 회색 막대가 이미 보여 주고,
     # 보정 후 승인율 · 한계는 제목 오른쪽 '?' 문장으로 옮긴다 (다른 두 카드와 같은 모양)
@@ -229,7 +229,9 @@ def _method(mitigation):
     if limits:
         tip += " 한계: " + ", ".join(f"{t} - {d}" for t, d in limits) + "."
     right = (V.legend([("var(--accent)", "보정 후 기준")]) if chart else "")
-    return V.card(f"보정 방법 · {title}", "", body, right, help=tip), chart
+    # 막대 높이(%)가 승인율로 읽히지 않도록 제목 아래에 한 줄로 밝힌다
+    desc = "막대 = 승인 기준(연체 확률 상한), 승인율 아님" if chart else ""
+    return V.card(f"보정 방법 · {title}", desc, body, right, help=tip), chart
 
 
 # ---------------------------------------------------------------------------
