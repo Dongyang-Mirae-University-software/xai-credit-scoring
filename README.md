@@ -72,7 +72,7 @@ AI로 심사할 때는 두 가지도 지켜야 합니다.
 | Equalized Odds 차이 (보정 후) | 0.10 이하 | **TPR 0.04 · FPR 0.06** |
 | ANOVA | 1개 이상 p < 0.05 | **두 검증 모두 p < 0.001** |
 | `/predict` 응답 시간 | 2초 이내 | **0.1초 이하** (서버 재기동 후 첫 호출 0.06초) |
-| pytest | 10개 이상 | **225개 통과** |
+| pytest | 10개 이상 | **236개 통과** |
 
 같은 승인율(76.8%)에서 금융 정보만 쓴 기존 방식보다 **연체율을 2.07%에서 1.72%로 16.5% 줄였습니다** (보너스 과제: 비교 실험 모의 시행).
 
@@ -122,7 +122,7 @@ AI로 심사할 때는 두 가지도 지켜야 합니다.
 <tr><td nowrap>설명 (XAI)</td><td><img src="https://img.shields.io/badge/SHAP-FF4B4B" alt="SHAP"> <img src="https://img.shields.io/badge/LIME-7CB342" alt="LIME"></td><td>고객별 · 전체 설명, SHAP과 LIME 비교 (보너스 과제)</td></tr>
 <tr><td nowrap>공정성 · 통계</td><td><img src="https://img.shields.io/badge/Fairlearn-4B8BBE" alt="Fairlearn"> <img src="https://img.shields.io/badge/SciPy-8CAAE6?logo=scipy&logoColor=white" alt="SciPy"></td><td>DI Ratio · Equalized Odds 교차 확인, ANOVA · Tukey HSD</td></tr>
 <tr><td nowrap>API</td><td><img src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI"> <img src="https://img.shields.io/badge/Pydantic-E92063?logo=pydantic&logoColor=white" alt="Pydantic"> <img src="https://img.shields.io/badge/Uvicorn-2F3E46" alt="Uvicorn"></td><td>고객 조회 · 심사 · 설명 · 검증 결과 API</td></tr>
-<tr><td nowrap>화면</td><td><img src="https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white" alt="Streamlit"> <img src="https://img.shields.io/badge/Plotly-3F4F75?logo=plotly&logoColor=white" alt="Plotly"></td><td>대시보드 5개 화면</td></tr>
+<tr><td nowrap>화면</td><td><img src="https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white" alt="Streamlit"></td><td>대시보드 5개 화면</td></tr>
 <tr><td nowrap>실험 관리</td><td><img src="https://img.shields.io/badge/MLflow-0194E2?logo=mlflow&logoColor=white" alt="MLflow"></td><td>모델 18개 기록, 최종 모델 Staging 등록</td></tr>
 <tr><td nowrap>실행 · 테스트</td><td><img src="https://img.shields.io/badge/Docker_Compose-2496ED?logo=docker&logoColor=white" alt="Docker Compose"> <img src="https://img.shields.io/badge/pytest-0A9EDC?logo=pytest&logoColor=white" alt="pytest"></td><td>API · 대시보드 · MLflow 한 번에 실행, 단위 테스트</td></tr>
 </table>
@@ -197,6 +197,7 @@ pytest
 | `API_PORT` · `DASHBOARD_PORT` · `MLFLOW_PORT` | 8000 · 8501 · 5000 | Docker Compose에서 열 포트 |
 | `MLFLOW_TRACKING_URI` | 없음 (로컬 `./mlruns`) | 실험을 기록할 MLflow 서버 주소 |
 | `MLFLOW_TRACKING_USERNAME` · `MLFLOW_TRACKING_PASSWORD` | 없음 | MLflow 서버 로그인 정보 (`.env`에만 적기) |
+| `MLFLOW_EXPERIMENT_NAME` | 학습 `credit-scoring-models` · ANOVA `xai-credit-scoring` | 실험 이름 |
 | `API_BASE_URL` | `http://localhost:8000` | 대시보드가 부를 API 주소 |
 | `APPROVAL_THRESHOLD` | 0.5 | 연체 확률이 이 값 미만이면 승인 |
 
